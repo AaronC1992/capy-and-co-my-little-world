@@ -1,0 +1,88 @@
+﻿.bakery-stage { position: absolute; inset: 0; overflow: clip; background: #ead3b5; }
+.bakery-art { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.bakery-prop {
+  position: absolute;
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  touch-action: manipulation;
+}
+.bakery-prop svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bakery-prop:focus-visible, .bakery-panel button:focus-visible { outline: 3px solid #466d60; outline-offset: 2px; }
+.bakery-food, .bakery-prop[data-world-grab] { touch-action: none; cursor: grab; }
+.bakery-food:active { cursor: grabbing; }
+.bakery-food svg { transition: scale .15s ease, translate .15s ease; }
+.bakery-moth-perch, .bakery-hatch-clue { position: absolute; pointer-events: none; }
+.bakery-moth-perch svg { width: 100%; height: 100%; }
+.bakery-hatch-clue {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  padding: 4px 8px;
+  border: 2px solid #9b8369;
+  border-radius: 18px;
+  background: #dbbe96;
+  box-shadow: inset 0 0 0 3px #edd3ab;
+}
+.bakery-hatch-clue svg { width: 48%; height: 100%; }
+.bakery-dial { border: 2px solid #9b7a67; border-radius: 50%; background: #e7c8a0; box-shadow: inset 0 0 0 4px #f1d8b3, 0 3px #a47d65; }
+.bakery-dial svg { width: 88%; height: 88%; margin: auto; }
+.bakery .resident-slot { --resident-width: clamp(105px, min(17vw, 23svh), 210px); }
+.bakery .room-residents:has([data-moving="true"]) { z-index: 4; }
+.bakery-roster, .bakery-back { position: absolute; z-index: 5; top: calc(var(--hud-top) + 52px); left: var(--hud-left); border-radius: 999px; }
+.bakery-back { top: calc(var(--hud-top) + 106px); }
+.bakery .shop-caption { z-index: 4; width: max-content; max-width: 57%; pointer-events: none; }
+.bakery .shop-caption:empty { display: none; }
+.bakery-panel {
+  position: absolute;
+  display: grid;
+  grid-template-rows: 11px repeat(3, minmax(44px, 1fr));
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 5px;
+  min-width: 56px;
+  min-height: 164px;
+  border: 2px solid #748b7e;
+  border-radius: 15px;
+  background: #8da797;
+  box-shadow: inset 0 0 0 2px #bec7ab, 0 3px #846d6060;
+}
+.bakery-panel-lights { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.bakery-panel-lights i { width: 6px; height: 6px; border-radius: 50%; background: #637e73; box-shadow: 0 0 0 1px #aec0a8; }
+.bakery-panel-lights i[data-lit="true"] { background: #fae095; box-shadow: 0 0 5px #fee9ad; }
+.bakery-panel button {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid #a98a74;
+  border-radius: 9px;
+  background: #edddba;
+  box-shadow: 0 2px #6b8377;
+  touch-action: manipulation;
+}
+.bakery-panel button svg { width: min(100%, 41px); height: min(100%, 41px); pointer-events: none; }
+.bakery-panel button:active, .bakery-dial:active { translate: 0 1px; }
+.bakery-sliding-wall { transition: transform .85s cubic-bezier(.24,.65,.3,1); }
+.bakery-sliding-wall[data-open="true"] { transform: translateX(326px); }
+.bakery-pantry-entrance svg { width: min(48%, 62px); height: auto; margin: auto auto 9%; opacity: .76; }
+.bakery-keepsake-pop { transform-box: fill-box; transform-origin: center bottom; animation: bakery-peek .68s ease-out both; }
+@keyframes bakery-peek { 0%, 100% { translate: 0 0; } 30% { translate: 0 -9px; scale: .96 1.06; } 57% { translate: 0 2px; scale: 1.06 .94; } 76% { translate: 0 -3px; } }
+@media (hover: hover) {
+  .bakery-prop:hover { background: #fff0cb28; }
+  .bakery-food:hover svg { translate: 0 -4%; scale: 1.055; }
+  .bakery-panel button:hover { background: #fff0ca; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bakery-sliding-wall, .bakery-food svg { transition: none; }
+  .bakery-keepsake-pop { animation: none; }
+}
+@media (max-width: 640px) {
+  .bakery-roster { width: 44px; padding: 0; }
+  .bakery-roster span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bakery-panel { left: 65% !important; }
+}

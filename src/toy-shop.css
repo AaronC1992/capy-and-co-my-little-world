@@ -1,0 +1,216 @@
+.toy-shop-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.toy-shop-floor {
+  position: relative;
+  width: 100%;
+  min-width: 740px;
+  height: 100%;
+  overflow: clip;
+}
+
+.toy-shop-scenery { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.toy-target {
+  position: absolute;
+  display: grid;
+  place-items: stretch;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  touch-action: pan-x;
+  user-select: none;
+}
+.toy-target:not(:disabled):active { transform: none; }
+.toy-target:focus-visible { outline: 3px solid #5b725e; outline-offset: 1px; }
+@media (hover: hover) {
+  .toy-target:hover { background: #fff2d52e; }
+}
+.toy-picture, .toy-picture > svg { display: block; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.toy-car-layer, .toy-rail-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.toy-rail-guide { width: 100%; height: 100%; }
+.toy-rail-guide path {
+  stroke: #fff7cd;
+  stroke-width: 10;
+  stroke-dasharray: 7 7;
+  opacity: .72;
+}
+.toy-rail-guide[data-ready="true"] path { stroke: #effbd3; stroke-dasharray: none; opacity: .94; }
+.toy-target.toy-loose-car { cursor: grab; pointer-events: auto; touch-action: none; }
+.toy-loose-car svg { width: 100%; height: 100%; pointer-events: none; }
+.toy-loose-car[data-held="true"] {
+  z-index: 4;
+  cursor: grabbing;
+  background: transparent;
+  outline: none;
+  filter: drop-shadow(0 5px 3px #72585056);
+}
+.toy-shop .resident-slot { --resident-width: clamp(112px, min(18vw, 28svh), 240px); }
+.toy-shop .room-residents { z-index: 1; }
+.toy-shop .room-residents:has([data-moving="true"]),
+.toy-car-layer:has(.toy-loose-car[data-held="true"]) { z-index: 3; }
+.toy-shop [data-ball-target] .resident-swing { filter: drop-shadow(0 0 5px #fff0ad); }
+.toy-shop-roster {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--hud-top) + 52px);
+  left: var(--hud-left);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 #6550403d, 0 5px 10px #54473b22;
+}
+.toy-block-box { left: 81.8%; top: 75.6%; width: 11.9%; height: 16.7%; }
+.toy-block-box-lid { transform-box: fill-box; transform-origin: 90% 72%; transition: rotate .34s ease, translate .34s ease; }
+[data-box-open="true"] .toy-block-box-lid { rotate: 29deg; translate: -2px -5px; }
+.toy-floor-layer { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
+.toy-floor-piece { touch-action: none; cursor: grab; user-select: none; outline: none; }
+.toy-piece-grip { fill: transparent; pointer-events: visibleFill; touch-action: none; }
+.toy-floor-piece:focus-visible > .toy-piece-grip { stroke: #617b65; stroke-width: 2.5; stroke-dasharray: 3 3; }
+.toy-floor-piece[data-held="true"] { cursor: grabbing; filter: drop-shadow(0 6px 3px #76574770); }
+.toy-floor-piece[data-spinning="true"] .toy-spinning-top { animation: shop-top-wobble 1.77s ease-out; transform-origin: 0 25px; }
+.toy-floor-piece[data-spinning="true"] .toy-spinning-bands { animation: shop-top-spin .16s linear 10; }
+@keyframes shop-top-spin { from { translate: -14px; } to { translate: 14px; } }
+@keyframes shop-top-wobble {
+  0%, 100% { rotate: 0deg; }
+  14% { rotate: -9deg; } 29% { rotate: 6deg; } 47% { rotate: -3deg; }
+  66% { rotate: 5deg; } 84% { rotate: -9deg; } 95% { rotate: 6deg; }
+}
+.toy-shop-message {
+  position: absolute;
+  z-index: 4;
+  bottom: var(--hud-bottom);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(60%, calc(100% - 240px));
+  margin: 0;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .toy-shop-roster { width: 44px; padding: 0; }
+  .toy-shop-roster span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .toy-shop-message { bottom: calc(var(--hud-bottom) + 49px); max-width: 70%; text-align: center; }
+}
+
+.toy-picture :is(.toy-bear-head, .toy-bear-paw, .toy-duck, .toy-duck-wing, .toy-duck-beak, .toy-robot-head,
+  .toy-robot-arm, .toy-robot-leg, .toy-rocket, .toy-plane, .toy-plane-propeller) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.toy-picture .toy-duck { transform-origin: center bottom; }
+.toy-picture .toy-plane { transform-origin: 49% 0; }
+.toy-picture .toy-bear-paw-left { transform-origin: 91% 19%; }
+.toy-picture .toy-bear-paw-right { transform-origin: 9% 19%; }
+.toy-picture .toy-duck-beak { transform-origin: left center; }
+.toy-picture :is(.toy-robot-arm, .toy-robot-leg) { transform-origin: center top; }
+.toy-hug-heart, .toy-rocket-smoke { opacity: 0; }
+
+.toy-picture[data-playing="true"] .toy-bear-head { animation: toy-bear-nod 1.2s ease-in-out; }
+.toy-picture[data-playing="true"] .toy-bear-paw { animation: toy-teddy-hug 1.2s ease-in-out; }
+.toy-picture[data-playing="true"] .toy-hug-heart { animation: toy-float-up 1.25s ease-out both; }
+.toy-picture[data-playing="true"] .toy-duck { animation: toy-duck-squeeze .7s ease-in-out; }
+.toy-picture[data-playing="true"] .toy-duck-wing { animation: toy-wing-twitch .7s ease-out; }
+.toy-picture[data-playing="true"] .toy-duck-beak { animation: toy-beak-chatter .7s ease-in-out; }
+.toy-picture[data-playing="true"] [data-powered="true"] .toy-robot-head { animation: toy-robot-boot 1.45s ease-out; }
+.toy-picture[data-playing="true"] [data-powered="true"] :is(.toy-robot-arm, .toy-robot-leg) { animation: toy-robot-step .45s ease-in-out 3; }
+.toy-picture[data-playing="true"] [data-powered="true"] :is(.toy-robot-arm-right, .toy-robot-leg-right) { animation-delay: .16s; }
+.toy-picture[data-playing="true"] [data-powered="true"] .toy-robot-lamp { animation: toy-robot-light .42s ease-in-out 3; }
+.toy-picture[data-playing="true"] .toy-rocket { animation: toy-rocket-flight 1.55s ease-in-out; }
+.toy-picture[data-playing="true"] .toy-rocket-flame { animation: toy-rocket-exhaust 1.55s ease-in-out forwards; }
+.toy-picture[data-playing="true"] .toy-rocket-smoke { animation: toy-rocket-puff 1.25s ease-out .18s both; }
+.toy-picture[data-playing="true"] .toy-plane { animation: toy-plane-swing 1.8s ease-in-out; }
+.toy-picture[data-playing="true"] .toy-plane-propeller { animation: toy-propeller .18s linear 7; }
+.toy-target[data-toy="curtain"] [data-playing="true"] { transform-origin: center top; animation: toy-cord-pull .6s ease-out; }
+.toy-target[data-toy="jack"][aria-pressed="false"] [data-playing="true"] { animation: toy-box-tension .48s ease-out; }
+[data-jack-turns="2"] .toy-jack-closed-lid { animation: toy-lid-rattle .17s ease-in-out 3; }
+.toy-jack-spring { animation: toy-jack-rise 1s cubic-bezier(.17,.72,.3,1.1) both; transform-origin: 0 13px; }
+.toy-jack-lid { transform-box: fill-box; transform-origin: right bottom; animation: toy-lid-flip .62s ease-out both; }
+.toy-jack-bunny { transform-origin: 0 13px; animation: toy-bunny-wiggle .9s ease-in-out .45s both; }
+.toy-jack-confetti { transform-box: fill-box; transform-origin: center; animation: toy-confetti-pop 1.15s ease-out both; opacity: 0; }
+.toy-curtain-left, .toy-curtain-right {
+  transform-box: fill-box;
+  transition: scale .65s cubic-bezier(.22,.76,.25,1);
+}
+.toy-curtain-left { transform-origin: left center; }
+.toy-curtain-right { transform-origin: right center; }
+[data-stage-open="true"] :is(.toy-curtain-left, .toy-curtain-right) { scale: .39 1; }
+.toy-puppet { animation: toy-fox-rise 1.52s ease-in-out both; }
+.toy-fox-wave { transform-box: fill-box; transform-origin: 5% 90%; animation: toy-fox-wave .84s ease-in-out .61s both; }
+.toy-steam { opacity: 0; }
+.toy-train-convoy[data-moving="true"] .toy-steam { animation: toy-steam-rise 1.45s linear infinite; }
+.toy-train-convoy[data-moving="true"] .toy-steam-late { animation-delay: .72s; }
+.toy-shop[data-paused="true"] * { animation-play-state: paused !important; }
+
+@keyframes toy-bear-nod { 25% { rotate: -9deg; translate: 0 2px; } 69% { rotate: 5deg; } }
+@keyframes toy-teddy-hug { 22%, 62% { scale: -1 1; } 15%, 78% { translate: 0 -2px; } }
+@keyframes toy-float-up {
+  0% { opacity: 0; translate: 0 6px; }
+  18%, 57% { opacity: 1; }
+  100% { opacity: 0; translate: 10px -32px; }
+}
+@keyframes toy-duck-squeeze {
+  21%, 52% { scale: 1.19 .68; }
+  34%, 74% { scale: .91 1.16; }
+}
+@keyframes toy-wing-twitch { 24%, 55% { rotate: -15deg; } 33%, 68% { rotate: 6deg; } }
+@keyframes toy-beak-chatter { 23%, 53% { rotate: 32deg; } 37%, 67% { rotate: 1deg; } }
+@keyframes toy-robot-boot { 12% { translate: 0 5px; } 32%, 63% { rotate: -12deg; } 45%, 79% { rotate: 9deg; } }
+@keyframes toy-robot-step { 26% { translate: 0 -6px; rotate: -22deg; } 65% { rotate: 13deg; } }
+@keyframes toy-robot-light { 40% { fill: #fff0a1; } }
+@keyframes toy-rocket-flight {
+  0%, 100% { translate: 0; }
+  12% { translate: 0 3px; rotate: -5deg; }
+  21% { translate: 1px -2px; rotate: 3deg; }
+  46% { translate: 3px clamp(-94px, -12svh, -48px); rotate: 7deg; }
+  62% { translate: 11px clamp(-103px, -13svh, -54px); rotate: -4deg; }
+  91% { translate: 0 3px; }
+}
+@keyframes toy-rocket-exhaust { 0%, 100% { opacity: 0; } 19%, 61% { opacity: 1; } 75% { opacity: .13; } }
+@keyframes toy-rocket-puff { 0% { opacity: 0; scale: .56; } 32% { opacity: .8; } 100% { opacity: 0; scale: 1.4; translate: -8px 4px; } }
+@keyframes toy-plane-swing {
+  16% { rotate: -26deg; }
+  37% { rotate: 19deg; }
+  57% { rotate: -13deg; }
+  75% { rotate: 7deg; }
+  91% { rotate: -2deg; }
+}
+@keyframes toy-propeller { to { rotate: 360deg; } }
+@keyframes toy-cord-pull { 32% { translate: 0 8px; rotate: -7deg; } 62% { rotate: 5deg; } 82% { rotate: -3deg; } }
+@keyframes toy-box-tension { 23%, 67% { rotate: -4deg; } 42%, 81% { rotate: 3deg; } }
+@keyframes toy-lid-rattle { 45% { translate: 0 -2px; rotate: 3deg; } }
+@keyframes toy-jack-rise {
+  0%, 10% { opacity: 0; scale: .7 .12; translate: 0 18px; }
+  29% { opacity: 1; scale: .92 1.21; translate: 0 -11px; rotate: -5deg; }
+  54% { scale: 1.04 .89; translate: 0 6px; rotate: 5deg; }
+  74% { scale: .98 1.06; translate: 0 -4px; rotate: -3deg; }
+  100% { scale: 1; translate: 0; rotate: 0deg; }
+}
+@keyframes toy-lid-flip { 0% { rotate: 68deg; translate: 0 13px; } 55% { rotate: -17deg; } 79% { rotate: 6deg; } }
+@keyframes toy-bunny-wiggle { 25% { rotate: 12deg; } 63% { rotate: -9deg; } }
+@keyframes toy-confetti-pop {
+  0%, 10% { opacity: 0; scale: .2; translate: 0 20px; }
+  28% { opacity: .96; scale: 1; translate: 0 -12px; rotate: 26deg; }
+  58% { opacity: .9; translate: 4px 0; rotate: 112deg; }
+  100% { opacity: 0; translate: 12px 48px; rotate: 210deg; }
+}
+@keyframes toy-fox-rise { 0%, 22% { translate: 0 65px; } 51% { translate: 0 -8px; } 65% { translate: 0 1px; } 82% { rotate: 6deg; } }
+@keyframes toy-fox-wave { 0%, 100% { rotate: 9deg; } 30%, 68% { rotate: -21deg; } 48%, 85% { rotate: 2deg; } }
+@keyframes toy-steam-rise { 0% { opacity: .65; } 100% { translate: -14px -24px; opacity: 0; scale: 1.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .toy-shop *, .toy-shop *::before, .toy-shop *::after { animation: none !important; transition: none !important; }
+  .toy-shop .toy-rocket-flame { opacity: 0; }
+}
+.toy-secret-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.toy-secret-layer .toy-secret-prop { pointer-events: auto; min-width: 36px; min-height: 36px; }
+.toy-secret-prop[data-world-grab] { touch-action: none; cursor: grab; }

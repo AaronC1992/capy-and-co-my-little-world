@@ -1,0 +1,117 @@
+.world-item-controls {
+  position: absolute;
+  z-index: 10;
+  inset: auto var(--hud-right) var(--hud-bottom) var(--hud-left);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.world-item-controls > *, .world-held-item button { pointer-events: auto; }
+.world-item-controls > .world-button, .world-held-item, .world-return-held {
+  border-radius: 999px;
+  box-shadow: 0 2px 0 #765a4744;
+}
+.world-reset-room { margin-left: auto; }
+.world-game[data-view="interior"] .world-item-controls { bottom: calc(var(--hud-bottom) + 52px); }
+.world-held-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 3px 8px 3px 6px;
+  background: #fff1d9;
+  color: #455846;
+  font-size: .8rem;
+  font-weight: 800;
+  border: 1px solid #d0b38e;
+}
+.world-held-item img { width: 33px; height: 32px; object-fit: contain; }
+.world-held-item .world-button { min-height: 36px; padding-inline: 8px; }
+.world-return-held { position: absolute; bottom: var(--hud-bottom); right: var(--hud-right); z-index: 10; }
+.world-placed-items { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: clip; }
+.world-placed-item {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  max-width: 93%;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  translate: -50% -50%;
+  border-radius: 8px;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.world-placed-item img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.world-portable-toy { width: 100%; height: 100%; pointer-events: none; }
+.resident-grip-paw { display: none; }
+.resident-grip:has([data-gripped-item]) .resident-grip-paw { display: inline; }
+.world-hand-item { cursor: grab; touch-action: none; }
+.world-hand-target { pointer-events: all; touch-action: none; }
+.world-hand-item:focus-visible .world-hand-target { stroke: #768966; stroke-width: 4; }
+.room-resident[data-moving=true] .world-hand-target { pointer-events: none; }
+.room-resident:has(.world-hand-item[data-hugging=true]) > .resident-art { transform-origin: center 83%; animation: doll-hug .7s ease-in-out; }
+.world-doll-hearts { animation: doll-hearts .88s ease-out both; }
+.glimmer-wings { transform-origin: center; transform-box: fill-box; }
+.glimmer-antennae { transform-origin: 250px 181px; }
+.pip-tail { transform-origin: 337px 434px; }
+.room-resident[data-moving=true] .glimmer-wings, .eating .glimmer-wings { animation: pet-flap .2s ease-in-out infinite alternate; }
+.room-resident[data-moving=true] .glimmer-antennae, .eating .glimmer-antennae { animation: pet-antennae .24s ease-in-out infinite alternate; }
+.room-resident[data-moving=true] .pip-tail, .eating .pip-tail { animation: pet-tail .25s ease-in-out infinite alternate; }
+@keyframes pet-flap { to { scale: .72 1; } }
+@keyframes pet-antennae { to { rotate: 4deg; } }
+@keyframes pet-tail { to { rotate: -12deg; } }
+@keyframes doll-hug { 0%, 100% { scale: 1; } 35% { scale: 1.06 .96; rotate: -7deg; } 70% { rotate: 4deg; } }
+@keyframes doll-hearts { from { scale: .4; opacity: 0; } 25% { opacity: 1; } to { translate: 0 -95px; scale: 1.1; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .room-resident:has(.world-hand-item[data-hugging=true]) > .resident-art, .glimmer-wings, .glimmer-antennae, .pip-tail, .world-doll-hearts { animation: none; } }
+.world-bite { position: absolute; width: 30px; height: 30px; translate: -50% -50%; pointer-events: none; }
+.world-bite i { position: absolute; top: 46%; left: 46%; width: 5px; height: 5px; border-radius: 50%; background: #eac385; animation: world-crumb .62s ease-out both; --crumb-x: 22px; --crumb-y: -22px; }
+.world-bite i:nth-child(2) { --crumb-x: -22px; --crumb-y: -19px; background: #f5d9a1; }
+.world-bite i:nth-child(3) { --crumb-x: 10px; --crumb-y: -31px; background: #e6a68e; }
+.world-bite i:nth-child(4) { --crumb-x: -12px; --crumb-y: -28px; }
+.world-bite i:nth-child(5) { --crumb-x: 28px; --crumb-y: -7px; background: #f5d9a1; }
+.world-snack-image { transform-box: fill-box; transform-origin: center; animation: world-snack-bite .53s ease-out both; }
+@keyframes world-crumb { to { translate: var(--crumb-x) var(--crumb-y); opacity: 0; scale: .5; } }
+@keyframes world-snack-bite { 0% { translate: 19px 24px; } 55% { scale: .7; } 100% { opacity: 0; scale: .1; } }
+@media (prefers-reduced-motion: reduce) { .world-bite, .world-snack-image { display: none; } }
+.world-item-drag { position: fixed; translate: -50% -50%; z-index: 100; pointer-events: none; object-fit: contain; filter: drop-shadow(0 6px 5px #55433355); }
+.world-surprises { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.world-surprise-prop {
+  position: absolute;
+  display: grid;
+  place-items: stretch;
+  width: clamp(42px, 5.5%, 80px);
+  height: 12%;
+  min-height: 42px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+.world-surprise-art, .world-surprise-art svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.world-surprise-prop:focus-visible { outline: 2px solid #576e5c; outline-offset: 1px; }
+.surprise-reveal { animation: world-surprise-pop .52s ease-out both; transform-box: fill-box; transform-origin: center; }
+.world-surprise-message { position: absolute; margin: 0; top: 15%; left: 50%; translate: -50%; pointer-events: none; width: max-content; max-width: 55vw; animation: world-surprise-message 4.1s both; }
+@keyframes world-surprise-pop { 0% { scale: .45; opacity: 0; } 65% { scale: 1.16; } 100% { scale: 1; opacity: 1; } }
+@keyframes world-surprise-message { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .surprise-reveal { animation: none; } }
+[data-world-away], [data-world-away] * { visibility: hidden !important; pointer-events: none !important; }
+[data-item-mode] :is([data-world-item], [data-floor-toy], [data-furniture], [data-loose-car], [data-vehicle], button[data-item], .shop-item) {
+  touch-action: none;
+  cursor: grab;
+}
+[data-item-mode] :is([data-furniture], svg [data-world-item], [data-vehicle]) { pointer-events: visiblePainted; }
+[data-item-mode] :is(.shop-item, [data-world-item], button[data-item]):hover { outline: 2px dashed #f3e9bb; }
+@media (max-width: 640px) {
+  .world-item-controls { flex-wrap: wrap; }
+  .world-item-controls > .world-button { padding-inline: 9px; }
+  .world-held-item { position: absolute; bottom: 52px; left: 0; }
+}

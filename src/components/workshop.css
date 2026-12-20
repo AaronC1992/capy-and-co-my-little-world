@@ -1,0 +1,55 @@
+.workshop-stage { background: #f7d7a9; isolation: isolate; }
+.workshop-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; touch-action: none; }
+.workshop-action { cursor: pointer; touch-action: manipulation; pointer-events: all; outline: none; }
+.workshop-action[data-world-grab] { cursor: grab; touch-action: none; }
+.workshop-action .workshop-object { pointer-events: none; transform-origin: 0 0; transition: transform .14s ease; }
+.workshop-action .workshop-hit { pointer-events: all; }
+.workshop-action:active .workshop-object { transform: scale(.92) translateY(3px); }
+.workshop-action:focus-visible .workshop-hit { stroke: #385c57; stroke-width: 4px; stroke-dasharray: 6 5; }
+.workshop-action[aria-pressed=true] > .workshop-object { filter: drop-shadow(0 0 6px #fff8bd); }
+.workshop-roster { position: absolute; left: var(--hud-left); bottom: calc(var(--hud-bottom) + 54px); z-index: 3; border-radius: 999px; }
+.workshop-stage .resident-slot, .pond-scene .resident-slot { --resident-width: min(23vw, 31svh); }
+.workshop-stage .room-residents, .pond-scene .room-residents { z-index: 1; }
+.workshop-stage .room-residents:has([data-moving=true]) { z-index: 4; }
+.capy-shop .shop-caption { pointer-events: none; z-index: 4; max-width: 53%; }
+.room-stage:has(.salon-play) .room-residents { z-index: 1; }
+.salon-hint { position: sticky; top: 4%; left: 33cqw; width: max-content; pointer-events: none; max-width: 38cqw; }
+.salon-play .workshop-action { touch-action: none; }
+.workshop-action:has(.wing-visitor) { cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .workshop-action.prize .workshop-object, .bud-in { animation: workshop-sprout .58s ease-out both; transform-origin: 0 30px; }
+  .wing-visitor { animation: workshop-hover 1.7s ease-in-out infinite; }
+  .can-tip { animation: workshop-pour .8s ease-in-out; transform-origin: 53px 24px; }
+  .water-drops { animation: workshop-rain .72s .22s ease-in both; }
+  .mail-stamp { animation: workshop-stamp .33s ease-out; }
+  .airmail-flight { animation: workshop-fly 2.35s ease-in-out; pointer-events: none; }
+  .post-sent { animation: workshop-mail .75s ease-in both; }
+  .guitar-strum { animation: workshop-strum .53s ease-out; }
+  .drum-hit, .piano-tap { animation: workshop-hit .26s ease-out; }
+  .disc-playing { animation: workshop-spin 1s linear infinite; }
+  .scent-mist { animation: workshop-mist 1s ease-out both; }
+  .soap-float { animation: workshop-hover 2s ease-in-out infinite; }
+}
+@keyframes workshop-sprout {
+  from { opacity: 0; transform: translateY(22px) scale(.55,.25); }
+  45% { transform: translateY(-11px) scale(.95,1.1) rotate(-6deg); }
+  75% { transform: scale(1.07,.94) rotate(4deg); }
+  to { transform: none; }
+}
+@keyframes workshop-hover { 0%,100% { transform: translateY(4px) rotate(-6deg); } 50% { transform: translateY(-7px) rotate(5deg); } }
+@keyframes workshop-pour { 28%,67% { transform: translateY(-23px) rotate(-33deg); } }
+@keyframes workshop-rain { from { opacity: 0; transform: translate(-10px,-50px); } 20%,65% { opacity: .94; } to { opacity: 0; transform: translate(50px,32px); } }
+@keyframes workshop-stamp { from { transform: translateY(-25px) scale(1.25) rotate(12deg); } 70% { transform: scale(.95); } }
+@keyframes workshop-fly {
+  22% { transform: translate(-225px,-95px) rotate(14deg); }
+  54% { transform: translate(-1050px,23px) rotate(-9deg); }
+  68% { transform: translate(-1450px,-120px); opacity: 1; }
+  69% { opacity: 0; } 70% { transform: translate(480px,-95px); opacity: 0; }
+  85% { opacity: 1; } 100% { transform: none; }
+}
+@keyframes workshop-mail { from { transform: translate(-400px,-117px) rotate(-15deg); } 75% { transform: translateY(-32px) scale(.76); } to { transform: translateY(-24px) scale(.66,.02); opacity: 0; } }
+@keyframes workshop-strum { 20%,60% { transform: rotate(-7deg); } 40%,80% { transform: rotate(5deg); } }
+@keyframes workshop-hit { 30% { transform: translateY(7px) scale(1.03,.89); } 72% { transform: translateY(-3px) scale(.99,1.04); } }
+@keyframes workshop-spin { to { transform: rotate(360deg); } }
+@keyframes workshop-mist { from { transform: scale(.37); } to { transform: translate(-52px,-50px) scale(1.35); opacity: 0; } }
+@media (max-width: 850px) { .workshop-roster { font-size: .75rem; } }
