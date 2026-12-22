@@ -11,10 +11,10 @@ import type { ToyShopBox } from '../game/toyShop'
 import { TOY_TRAIN_CARS } from '../game/toyTrain'
 import type { ToyTrainCar } from '../game/toyTrain'
 import type { OutsideConditions } from '../game/weather'
-import { CharacterRoster } from './CharacterRoster'
+import { CharacterRoster, CharacterSelectButton } from './CharacterRoster'
 import { ROOM_LABELS } from './HouseholdHome'
-import { Icon } from './Icon'
 import { Modal } from './Modal'
+import { ShopStage } from './ShopStage'
 import { RoomResidents } from './RoomResidents'
 import { ToyShopRoomArt, ToyTrainSwitchArt } from './ToyShopArt'
 import { ToyItemArt, ToySecretArt } from './PortableToyPlay'
@@ -29,7 +29,7 @@ import '../toy-shop.css'
 type PlaySecret = 'jack' | 'curtain'
 const TOY_SHOP_LABELS = { ...ROOM_LABELS, 'living-room': 'Toy Shop' }
 const GUEST_SPOTS = [
-  { x: .33, y: .94 }, { x: .64, y: .94 }, { x: .49, y: .85 }, { x: .20, y: .79 }, { x: .79, y: .79 },
+  { x: .235, y: .94 }, { x: .64, y: .94 }, { x: .49, y: .85 }, { x: .20, y: .79 }, { x: .79, y: .79 },
 ] as const
 const TOYS = [
   { id: 'teddy', label: 'Hug the teddy bear', box: [100, 166, 100, 94], message: 'The teddy is ready for a hug!', sound: 'giggle' },
@@ -40,7 +40,7 @@ const TOYS = [
 ] as const satisfies readonly { id: ToyItem; label: string; box: ToyShopBox; message: string; sound: Sound }[]
 
 const SECRETS = {
-  curtain: { label: 'Pull the theater cord', box: [1359, 291, 87, 119], reveal: 'A fox puppet takes the stage!', closed: 'The curtain falls.' },
+  curtain: { label: 'Pull the theater cord', box: [1859, 291, 87, 119], reveal: 'A fox puppet takes the stage!', closed: 'The curtain falls.' },
   jack: { label: 'Wind the box crank', box: [94, 521, 133, 120], reveal: 'Surprise! The bunny springs out in a shower of confetti!', closed: 'The bunny tucks back into the box.' },
 } as const satisfies Record<PlaySecret, { label: string; box: ToyShopBox; reveal: string; closed: string }>
 
@@ -75,7 +75,6 @@ export function ToyShop({ headingRef, looks, traveler, outside, storage, onSound
   const [plays, setPlays] = useState<Partial<Record<string, number>>>({})
   const [message, setMessage] = useState('')
   const playing = active && !roster
-  const rosterTap = useTouchTap(() => setRoster(true), true)
 
   function moveFriend(id: CharacterId, position: Spot) {
     setPositions(previous => ({ ...previous, [id]: position }))
@@ -160,51 +159,47 @@ export function ToyShop({ headingRef, looks, traveler, outside, storage, onSound
   }
 
   return <section className="world-visit toy-shop" data-shop="toy-shop" data-paused={!playing} aria-labelledby="visit-title">
-    <div className="toy-shop-viewport room-view">
-      <div className="toy-shop-floor">
-        <ToyShopRoomArt outside={outside} running={running} cars={cars} curtainOpen={open.includes('curtain')} active={playing} fps={fps} />
-        {TOYS.map(toy => <ToyButton key={toy.id} kind={toy.id} label={toy.label} box={toy.box} portable
-          pressed={toy.id === 'robot' ? robot : undefined} onPlay={() => playToy(toy)}>
-          <span key={plays[toy.id] ?? 0} className="toy-picture" data-playing={Boolean(plays[toy.id])}>
-            <ToyItemArt toy={toy.id} step={toy.id === 'robot' ? Number(robot) : 0} played={Boolean(plays[toy.id])} />
+    <ShopStage shop="toy-shop">
+      <ToyShopRoomArt outside={outside} running={running} cars={cars} curtainOpen={open.includes('curtain')} active={playing} fps={fps} />
+      {TOYS.map(toy => <ToyButton key={toy.id} kind={toy.id} label={toy.label} box={toy.box} portable
+        pressed={toy.id === 'robot' ? robot : undefined} onPlay={() => playToy(toy)}>
+        <span key={plays[toy.id] ?? 0} className="toy-picture" data-playing={Boolean(plays[toy.id])}>
+          <ToyItemArt toy={toy.id} step={toy.id === 'robot' ? Number(robot) : 0} played={Boolean(plays[toy.id])} />
+        </span>
+      </ToyButton>)}
+      <ToyButton kind="train-switch" label={running ? 'Stop the toy train' : 'Start the toy train'} pressed={running}
+        box={[1051, 390, 68, 53]} onPlay={() => {
+          setRunning(!running)
+          onSound('pop')
+          setMessage(running ? 'The train slows to a stop.' : 'All aboard! The train is on its way.')
+        }}>
+        <span className="toy-picture"><ToyTrainSwitchArt running={running} /></span>
+      </ToyButton>
+      {(['jack', 'curtain'] as const).map(secret => {
+        const activity = SECRETS[secret]
+        return <ToyButton key={secret} kind={secret} label={activity.label} box={activity.box} portable={secret === 'jack'}
+          pressed={open.includes(secret)} onPlay={() => secret === 'jack' ? windJack() : toggleSecret(secret)}>
+          <span key={plays[secret] ?? 0} className="toy-picture" data-playing={Boolean(plays[secret])}>
+            <ToySecretArt secret={secret} open={open.includes(secret)} turns={turns} />
           </span>
-        </ToyButton>)}
-        <ToyButton kind="train-switch" label={running ? 'Stop the toy train' : 'Start the toy train'} pressed={running}
-          box={[1051, 390, 68, 53]} onPlay={() => {
-            setRunning(!running)
-            onSound('pop')
-            setMessage(running ? 'The train slows to a stop.' : 'All aboard! The train is on its way.')
-          }}>
-          <span className="toy-picture"><ToyTrainSwitchArt running={running} /></span>
         </ToyButton>
-        {(['jack', 'curtain'] as const).map(secret => {
-          const activity = SECRETS[secret]
-          return <ToyButton key={secret} kind={secret} label={activity.label} box={activity.box} portable={secret === 'jack'}
-            pressed={open.includes(secret)} onPlay={() => secret === 'jack' ? windJack() : toggleSecret(secret)}>
-            <span key={plays[secret] ?? 0} className="toy-picture" data-playing={Boolean(plays[secret])}>
-              <ToySecretArt secret={secret} open={open.includes(secret)} turns={turns} />
-            </span>
-          </ToyButton>
-        })}
-        <RoomResidents active={selected} residents={guests} looks={looks} positions={positions} movable={playing}
-          onSelect={setSelected} onMove={moveFriend} ballReaction={ballReaction} />
-        <ToyShopFloor active={playing} fps={fps} friend={selected} onPose={reactToBall} onSound={onSound} onMessage={setMessage}
-          onSpill={() => {
-            setFound(findToyShopSecret(storage, found, 'blocks'))
-            setMessage('Drag the blocks to build a tower.')
-          }} />
-        <ToyShopTrainCars attached={cars} onAttach={hitchCar} onHint={setMessage} />
-        <ToyShopSecrets storage={storage} running={running && playing} caboose={cars.includes('caboose')} curtain={open.includes('curtain')}
-          onPet={() => {
-            onPet('pip')
-            setGuests(previous => previous.includes('pip') ? previous : [...previous, 'pip'])
-          }} onSound={onSound} onMessage={setMessage} />
-      </div>
-    </div>
+      })}
+      <RoomResidents active={selected} residents={guests} looks={looks} positions={positions} movable={playing}
+        onSelect={setSelected} onMove={moveFriend} ballReaction={ballReaction} />
+      <ToyShopFloor active={playing} fps={fps} friend={selected} onPose={reactToBall} onSound={onSound} onMessage={setMessage}
+        onSpill={() => {
+          setFound(findToyShopSecret(storage, found, 'blocks'))
+          setMessage('Drag the blocks to build a tower.')
+        }} />
+      <ToyShopTrainCars attached={cars} onAttach={hitchCar} onHint={setMessage} />
+      <ToyShopSecrets storage={storage} running={running && playing} caboose={cars.includes('caboose')} curtain={open.includes('curtain')}
+        onPet={() => {
+          onPet('pip')
+          setGuests(previous => previous.includes('pip') ? previous : [...previous, 'pip'])
+        }} onSound={onSound} onMessage={setMessage} />
+    </ShopStage>
     <h1 className="shop-title" id="visit-title" ref={headingRef} tabIndex={-1}>Toy Shop</h1>
-    <button type="button" className="world-button character-select toy-shop-roster" aria-haspopup="dialog" {...rosterTap}>
-      <Icon name="friends" size={22} /> <span>Character Select</span>
-    </button>
+    <CharacterSelectButton onOpen={() => setRoster(true)} />
     {message && <p className="scene-caption toy-shop-message" role="status">{message}</p>}
     {roster && <Modal title="Toy Shop friends" onClose={() => setRoster(false)}>
       <CharacterRoster room="living-room" roomLabels={TOY_SHOP_LABELS} active={selected} looks={looks}

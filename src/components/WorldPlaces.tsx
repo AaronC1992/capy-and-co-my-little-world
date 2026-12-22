@@ -6,7 +6,7 @@ import { STORY_PAGES, StorybookArt } from './StorybookArt'
 import { CHARACTERS, mapCharacters } from '../game/model'
 import type { CharacterId, Looks, Spot } from '../game/model'
 import type { OutsideConditions } from '../game/weather'
-import { CharacterRoster } from './CharacterRoster'
+import { CharacterRoster, CharacterSelectButton } from './CharacterRoster'
 import { ROOM_LABELS } from './HouseholdHome'
 import type { FriendPlays } from './HouseDiscoveries'
 import { Modal } from './Modal'
@@ -19,6 +19,9 @@ import { ShelfItem } from './ShelfItems'
 import { useTouchTap } from './useTouchTap'
 import { PondGardenArt, PondLilyArt } from './NeighborhoodArt'
 import { LibraryRoomArt } from './RoomMillwork'
+import { OwlBookcase, PictureClue } from './SecretPuzzles'
+import { OwlStoryRoom } from './OwlStoryRoom'
+import { PondShell } from './BuildingSurprises'
 
 const STORIES = [
   { title: 'A Meadow Morning', cover: '#9eb48a', pages: [
@@ -76,6 +79,10 @@ function BookProp({ book }: { book: number }) {
       {book === 4 && <path d="M29 26h24l-4 13H33Zm24 1q12-2 8 5-3 4-9 4" />}
       {book === 5 && <path d="M43 29q-18-2-12-9 7-4 13 9 9-15 16-7 3 7-16 7l-8 12m8-12 13 12" fill="none" stroke="#f3ddb9" strokeWidth="3" />}
     </g>
+    {book === 2 && <g fill="#ffce5e" stroke="#79483b" strokeWidth="1.5">
+      <path d="M53 49v15l5-4 6 4V49Z"/>
+      <path className="story-twinkle" d="M68 1q1 9 10 11-9 2-10 11-2-9-11-11Q66 10 68 1Z" />
+    </g>}
   </svg>
 }
 
@@ -109,7 +116,8 @@ function LibraryButton({ onActivate, ...props }: Omit<ButtonHTMLAttributes<HTMLB
   return <button type="button" {...props} {...tap} />
 }
 
-export function LittleLibrary({ headingRef, looks, outside, traveler = 'mochi', onChime }: {
+export function LittleLibrary({ inside, onInside, headingRef, looks, outside, traveler = 'mochi', onChime }: {
+  inside: boolean; onInside: (value: boolean) => void
   headingRef: Ref<HTMLHeadingElement>; looks: Looks; outside: OutsideConditions; traveler?: CharacterId; onChime: () => void
 }) {
   const [guests, setGuests] = useState<CharacterId[]>(() => [...new Set<CharacterId>(['mochi', 'biscuit', traveler])])
@@ -133,7 +141,7 @@ export function LittleLibrary({ headingRef, looks, outside, traveler = 'mochi', 
   }
 
   function openBook(book: number) {
-    setReading({ book, page: 0 })
+    setReading({ book, page: book === 2 ? -1 : 0 })
   }
 
   function giveBook(book: number, id: CharacterId) {
@@ -166,16 +174,26 @@ export function LittleLibrary({ headingRef, looks, outside, traveler = 'mochi', 
   }
 
   return <section className="world-visit" aria-labelledby="visit-title">
-    <div className="world-heading library-heading">
-      <h1 className="sr-only" id="visit-title" ref={headingRef} tabIndex={-1}>Little Library</h1>
-      <LibraryButton className="world-button character-select" aria-haspopup="dialog" onActivate={() => setRoster(true)}>
-        <Icon name="friends" size={22} /> Character Select
-      </LibraryButton>
-    </div>
+    <h1 className="sr-only" id="visit-title" ref={headingRef} tabIndex={-1}>Little Library</h1>
+    <CharacterSelectButton onOpen={() => setRoster(true)} />
+    {inside ? <OwlStoryRoom guests={guests} active={active} looks={looks} select={setActive} onChime={onChime} leave={() => onInside(false)}/> :
     <div className="world-visit-scene library-scene">
       <RoomView room="living-room" scenery={<LibraryRoomArt outside={outside} />}>
         <RoomResidents active={active} residents={guests} looks={looks} positions={positions} movable
           onSelect={setActive} onMove={moveFriend} friendPlays={reaction} />
+        <OwlBookcase hint={() => openBook(2)} enter={() => { onChime(); onInside(true) }} onChime={onChime} />
+        <LibraryButton className="owl-bookmark" aria-label="Look inside the owl book" onActivate={() => openBook(2)}>
+          <svg viewBox="0 0 70 48" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
+            <g className="owl-book-page">
+              <path d="M36 17Q50 6 65 11L61 27Q49 24 36 31Z" fill="#fff4d6" stroke="#774639" strokeWidth="1.6"/>
+              <path d="M40 19Q49 12 60 14M40 23Q48 17 58 18" fill="none" stroke="#d9a474" strokeWidth="1.5"/>
+            </g>
+            <path d="M45 16V44L53 38L61 44V16" fill="none" stroke="#fff7dc" strokeWidth="5"/>
+            <path d="M45 16Q53 13 61 16V44L53 38L45 44Z" fill="#ffb43f" stroke="#49332f" strokeWidth="2.4"/>
+            <path d="M48 20V37M58 20V37" stroke="#ffe58c" strokeWidth="1.6"/>
+            <path d="M53 8Q55 17 64 19Q55 21 53 31Q51 21 42 19Q51 17 53 8Z" fill="#fff5ab" stroke="#74402b" strokeWidth="1.8"/>
+          </svg>
+        </LibraryButton>
         <div ref={shelves} className="shelf-stock library-props">
           {books.map(({ spot }, i) => <ShelfItem key={STORIES[i].title} id={`library-book-${i}`}
             label={STORIES[i].title} base={[spot.x, spot.y]} active={active} enabled className="library-book-prop"
@@ -218,20 +236,20 @@ export function LittleLibrary({ headingRef, looks, outside, traveler = 'mochi', 
           <span>Owl puppet</span>
         </LibraryButton>
       </RoomView>
-    </div>
-    <div className="library-controls">
+    </div>}
+    {!inside && <div className="library-controls">
       {active && activeName && heldBook >= 0 && <>
         <LibraryButton className="world-button world-primary" onActivate={() => { openBook(heldBook); react(guests) }}>Read with {activeName}</LibraryButton>
         <LibraryButton className="world-button" onActivate={() => { returnBook(active); setMessage('The book is back on the table.') }}>Return book</LibraryButton>
       </>}
       <p className="scene-caption" role="status">{message || 'Tap a book to read, or drag it to a friend.'}</p>
-    </div>
+    </div>}
     {reading && <Modal title={STORIES[reading.book].title} closeLabel="Close book" onClose={() => setReading(null)}>
       <div className="library-reader">
-        <svg viewBox="0 8 172 109" aria-hidden="true"><StorybookArt page={STORY_PAGES[reading.book % STORY_PAGES.length]}
-          illustration={reading.book >= STORY_PAGES.length ? <LibraryIllustration book={reading.book} /> : undefined} play={reading.page} animated /></svg>
+        {reading.page === -1 ? <PictureClue/> : <svg viewBox="0 8 172 109" aria-hidden="true"><StorybookArt page={STORY_PAGES[reading.book % STORY_PAGES.length]}
+          illustration={reading.book >= STORY_PAGES.length ? <LibraryIllustration book={reading.book} /> : undefined} play={reading.page} animated /></svg>}
         <div className="library-page-controls">
-          <LibraryButton className="world-button library-previous" disabled={reading.page === 0}
+          <LibraryButton className="world-button library-previous" disabled={reading.page === (reading.book === 2 ? -1 : 0)}
             aria-label="Previous page" onActivate={() => setReading({ ...reading, page: reading.page - 1 })}><Icon name="arrow" size={21} /></LibraryButton>
           <p role="status">{STORIES[reading.book].pages[reading.page]}</p>
           <LibraryButton className="world-button" disabled={reading.page === STORIES[reading.book].pages.length - 1}
@@ -263,9 +281,10 @@ export function LittleLibrary({ headingRef, looks, outside, traveler = 'mochi', 
 
 const LILY_PADS = [[31, 63], [51, 54], [67, 65], [52, 73]] as const
 
-export function PondGarden({ headingRef, looks, traveler }: { headingRef: Ref<HTMLHeadingElement>; looks: Looks; traveler: CharacterId }) {
+export function PondGarden({ headingRef, looks, traveler, phase, onChime }: { onChime: () => void; phase: OutsideConditions['phase']; headingRef: Ref<HTMLHeadingElement>; looks: Looks; traveler: CharacterId }) {
   const [position, setPosition] = useState({ x: .18, y: .83 })
   const [pad, setPad] = useState(0)
+  const [hops, setHops] = useState(0)
   const [ripple, setRipple] = useState<{ x: number; y: number; count: number } | null>(null)
   function splash(x: number, y: number) {
     setRipple(previous => ({ x, y, count: (previous?.count ?? 0) + 1 }))
@@ -275,7 +294,7 @@ export function PondGarden({ headingRef, looks, traveler }: { headingRef: Ref<HT
     <h1 className="sr-only" id="visit-title" ref={headingRef} tabIndex={-1}>Pond Garden</h1>
     <p className="scene-caption pond-caption">Tap the water or help the frog hop.</p>
     <div className="world-visit-scene pond-scene room-view">
-      <PondGardenArt />
+      <PondGardenArt phase={phase} />
       <button className="pond-water" type="button" aria-label="Make ripples in the pond" onClick={event => {
         const box = event.currentTarget.parentElement!.getBoundingClientRect()
         splash(event.detail ? (event.clientX - box.left) / box.width * 100 : 50,
@@ -283,16 +302,18 @@ export function PondGarden({ headingRef, looks, traveler }: { headingRef: Ref<HT
       }} />
       {LILY_PADS.map(([x, y], index) => <span key={index} aria-hidden="true" className="pond-lily-pad" data-world-item={`lily-pad-${index}`}
         data-world-label="Lily pad" style={{ left: `${x}%`, top: `${y}%` }}><PondLilyArt /></span>)}
-      <button className="pond-frog" type="button" aria-label="Help the frog hop" data-pad={pad}
+      <LibraryButton className="pond-frog" aria-label="Help the frog hop" data-pad={pad}
         data-world-item="pond-frog" data-world-label="Pond frog"
-        style={{ left: `${LILY_PADS[pad][0]}%`, top: `${LILY_PADS[pad][1]}%` } as CSSProperties} onClick={() => {
+        style={{ left: `${LILY_PADS[pad][0]}%`, top: `${LILY_PADS[pad][1]}%` } as CSSProperties} onActivate={() => {
           const next = (pad + 1) % LILY_PADS.length
+          setHops(n => Math.min(3, n + 1))
           setPad(next)
           const [x, y] = LILY_PADS[next]
           splash(x, y)
         }}>
         <svg viewBox="-25 -19 50 42" aria-hidden="true"><PlayDrawing kind="frog" /></svg>
-      </button>
+      </LibraryButton>
+      <PondShell pads={LILY_PADS} hops={hops} pad={pad} onChime={onChime}/>
       <RoomResidents looks={looks} residents={[traveler]} active={traveler} positions={{ [traveler]: position }}
         movable onMove={(_, spot) => setPosition(spot)} onSelect={() => {}} />
       {ripple && <span key={ripple.count} className="pond-ripple" aria-hidden="true" style={{ left: `${ripple.x}%`, top: `${ripple.y}%` }} />}

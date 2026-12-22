@@ -1,0 +1,93 @@
+const {chromium}=require(process.env.LOCALAPPDATA+'/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{ const p=await b.newPage({viewport:{width:1440,height:810},hasTouch:false,serviceWorkers:'block'});p.setDefaultTimeout(3500);p.on('pageerror',e=>console.log('ERROR',e.message));const wait=(ms=500)=>p.waitForTimeout(ms), btn=name=>p.getByRole('button',{name,exact:true}), hit=async el=>{await el.click();await wait(130)}, tap=async name=>{await hit(btn(name));await wait(360)}, enter=async label=>tap('Enter '+label), check=(v,s)=>{if(!v)throw Error(s)};const cdp=await p.context().newCDPSession(p); const thumb=async(scale=.55)=>{await wait(230);const v=p.viewportSize();const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:80,clip:{x:0,y:0,...v,scale}});console.log('img='+data)};await p.goto('http://127.0.0.1:4196/',{waitUntil:'domcontentloaded'});await p.waitForSelector('.globe-building',{timeout:16000});await wait(330);try{const w=p.viewportSize().width,h=p.viewportSize().height,touch=w===1024
+const room=p.locator('.room-view').first(), stage=p.locator('[data-shop-width]').first()
+const pos=()=>room.evaluate(r=>({left:r.scrollLeft,max:r.scrollWidth-r.clientWidth,held:!!document.querySelector('.world-held-item')}))
+async function finger(type,x,y){
+ if(touch) await cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:type==='End'?[]:[{x,y,id:0,radiusX:4,radiusY:4}]})
+ else if(type==='End') await p.mouse.up()
+ else{await p.mouse.move(x,y); if(type==='Start')await p.mouse.down()}
+}
+async function drag(x,y,tx,ty,press=110,steps=9){
+ await finger('Start',x,y)
+ for(let i=1;i<=steps;i++){await finger('Move',x+(tx-x)*i/steps,y+(ty-y)*i/steps);await wait(16)}
+ await wait(press);await finger('End',tx,ty);await wait(180)
+}
+async function swipe(right){
+ const point=await p.evaluate(({right,w,h})=>{
+   for(const y of [.77,.67,.55,.39,.26,.87,.84,.19,.32,.15])for(let i=.94;i>=.60;i-=.025){
+     const cx=(right?i:1-i)*w, cy=h*y
+     const el=document.elementFromPoint(cx,cy)
+     if(el?.closest('.shop-scenery,.salon-room')&&!el.closest('button,.workshop-action,.room-resident,[data-world-grab]'))return [cx,cy]
+   }
+ },{right,w,h})
+ check(point,'no scenery')
+ const [x,y]=point
+ await drag(x,y,w*(right?.045:.955),y)
+}
+async function pan(right){
+ for(let i=0;i<5;i++){
+ const z=await pos(); if(right?z.max-z.left<=1:z.left<=1)return
+ await swipe(right)
+ const a=await pos();check(!a.held,'swipe picked up item');check(Math.abs(a.left-z.left)>0,'stuck on '+(right?'right':'left')+' at '+a.left)
+ }
+ const r=await pos();check((right?r.max-r.left:r.left)<2,'pan did not reach end')
+}
+const center=async el=>{const r=await el.boundingBox();return [r.x+.5*r.width,r.y+.5*r.height]}
+async function pointOnFriend(){
+return p.evaluate(()=>{const el=document.querySelector('.room-resident[data-selected=true]');if(!el)return null
+const r=el.getBoundingClientRect()
+for(const k of [.56,.68,.45,.75,.36,.8,.25,.92])for(const i of [.5,.42,.62,.3,.73]){
+ const x=r.left+r.width*i,y=r.top+r.height*k
+ if(document.elementFromPoint(x,y)?.closest('.room-resident')===el)return [x,y]
+}
+return null})
+}
+const see=async name=>{const l=btn(name);await l.first().scrollIntoViewIfNeeded();await wait(70);await hit(l.first());await wait(190)}
+const assertButton=async name=>{check(await btn(name).count()>0,'missing '+name)}
+const reset=async()=>{await tap('Reset Room'); await tap('Reset Items');await stage.waitFor();await wait(250)}
+const finish=async()=>{await tap('Map');check(await btn('Enter Bakery').isVisible(),'missing map')}
+const open=async shop=>{await enter(shop); await stage.waitFor();await wait(300)}
+const reboot=async()=>{await p.reload({waitUntil:'domcontentloaded'});await p.waitForSelector('.globe-building',{timeout:12000});await wait(360)}
+const roster=async who=>{await tap('Character Select'); const modal=p.getByRole('dialog').first();await modal.waitFor();check((await modal.innerText()).includes(who),who+' not in roster');await p.keyboard.press('Escape');await wait(310)}
+async function attempt(shop,test){
+try{await open(shop); await test(); console.log('PASS '+shop);await finish()}catch(e){console.log('FAIL '+shop+' '+e.message);await thumb(.46);await reboot()}
+}
+
+await attempt('Toy Shop',async()=>{
+const train=p.locator('[data-loose-car=caboose]');const [x,y]=await center(train)
+const r=await stage.boundingBox()
+await drag(x,y,r.x+r.width*710/2020,r.y+r.height*445/720)
+check(await train.count()===0,'train failed')
+await see('Start the toy train');await assertButton('Stop the toy train')
+const top=p.locator('[data-floor-toy=top]')
+await top.scrollIntoViewIfNeeded();const [a,b]=await center(top);const before=await pos()
+await drag(a,b,w-5,h*.82,750,10)
+check((await pos()).left>before.left+100,'top edge not scrolling')
+await see('Pull the theater cord');await see('Ring the theater bell');await assertButton('Owl lantern')
+for(let i=0;i<3;i++)await see('Wind the cupboard crank')
+await reset();await roster('Pip')
+await reboot();await open('Toy Shop');await roster('Pip');await assertButton('Owl lantern')
+})
+await attempt('Post Office',async()=>{
+for(const i of [2,6,4])await see('Open mailbox '+i)
+await assertButton('Pipkin the letter mouse')
+await see('Bird stamp'); await see('Send through the red mailbox');await assertButton('Special delivery');await see('Launch the mail plane')
+await see('Weigh the packages');await see('Weigh the packages');await see('Ring the parcel bell')
+check(await p.locator('.workshop-action.prize').count()>=3,'post rewards missing')
+})
+await attempt('Music Shop',async()=>{
+for(const i of ['C','E','G','E'])await see('Piano '+i)
+await assertButton('Aria the songbird')
+for(const i of [1,2,3]){await see('Choose record '+i);await see('Play the record')}
+check(await p.locator('.workshop-action.prize').count()>=2,'music rewards missing')
+})
+await attempt('Salon',async()=>{
+for(const i of ['Mint','Rose','Honey'])await see(i+' perfume')
+await assertButton('Pearl the powder puff')
+for(const i of [1,2,3])await see('Vanity lantern '+i)
+await see('Run the bubble basin')
+for(const i of [1,2,3])await see('Pop bubble '+i)
+check(await p.locator('.workshop-action.prize').count()>=3,'salon rewards missing')
+await see('Shampoo');check(await btn('Shampoo').getAttribute('aria-pressed')==='true','Shampoo failed')
+await see('Shampoo')
+})
+}catch(e){console.log('FAIL '+e.stack);await thumb()}}finally{await b.close()}})().catch(e=>console.log(e.message))

@@ -1,28 +1,26 @@
 import { PondBanks, PondDetails } from './WillowLaneArt'
 import { memo, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { Ref } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { CAPY_STREET, GLOBE_SCENE, isCapyShop, projectGlobe, WILLOW_LANE } from '../game/globe'
 import type { Place } from '../game/globe'
 import type { Look } from '../game/model'
 import { JUNCTIONS, roadAt, ROADS, STREET_STOPS, streetLimits } from '../game/street'
 import type { RoadId } from '../game/street'
-import { SPRING_MORNING } from '../game/weather'
+import { SPRING_MORNING, type DayPhase } from '../game/weather'
 import { BackyardDuck, GardenFlower, ShadeTree } from './BackyardRoom'
 import { Capybara } from './Capybara'
 import { SHOP_DOOR_X, ShopStorefront } from './CapyShopStorefronts'
 import { OutdoorSky } from './OutsideArt'
 import { SALON_DOOR_X, SalonStorefront } from './SalonStorefront'
-import { ShopAccents } from './GlobeAccents'
 
 const OUTLINE = '#9a806b'
-const SKY = { ...SPRING_MORNING, phase: 'day' } as const
 
 export function MapCloud({ className }: { className: string }) {
   return <svg className={className} viewBox="0 0 260 86" aria-hidden="true">
     <path d="M9 65q-3-18 29-21 4-21 40-21 19-25 51-18 25 4 33 23 25-12 52 3 11 6 13 16 23 1 25 15 5 20-45 20H51Q8 82 9 65Z"
-      fill="#f7eed9" stroke="#c4cec1" strokeWidth="2" />
-    <path d="M14 66q17 10 51 6 30-7 58-1 31 6 63-2 30 4 61-4-5 16-42 16H53q-32 0-39-15Z" fill="#dae0d3" opacity=".72" />
-    <path d="M76 27q16 2 26 12m58-10q-12 5-17 15m60-7q8 4 11 11" fill="none" stroke="#fff9e7" strokeWidth="4" strokeLinecap="round" />
+      fill="#fffaf0" stroke="#b7d8e2" strokeWidth="2" />
+    <path d="M14 66q17 10 51 6 30-7 58-1 31 6 63-2 30 4 61-4-5 16-42 16H53q-32 0-39-15Z" fill="#d7e9f2" opacity=".85" />
+    <path d="M76 27q16 2 26 12m58-10q-12 5-17 15m60-7q8 4 11 11" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" />
   </svg>
 }
 
@@ -249,15 +247,21 @@ const riverLatitude = (longitude: number) => 14 + 3.4 * Math.sin(longitude * Mat
 
 // Sideways offsets for the two control points, in the projected map's view box.
 // Doorsteps and junctions stay pinned to the same places as the globe turns.
-const WALK_BENDS: Partial<Record<Place, readonly [number, number]>> = {
-  bakery: [-86, 125], 'flower-shop': [132, -94], 'post-office': [-106, 58],
-  'toy-shop': [15, 50], home: [39, -64], salon: [-17, -39], 'music-shop': [-8, -39],
+const WALK_BENDS: Record<Place, readonly [number, number]> = {
+  bakery: [77, -49], 'flower-shop': [89, -73], 'post-office': [93, -53],
+  'toy-shop': [-18, -31], home: [-8, -99], salon: [-8, -40], 'music-shop': [34, 99],
+  'willow-cottage': [58, -161], 'little-library': [102, -88], 'pond-garden': [-50, 147],
 }
+
+const SQUARE = [-4, 39] as const
+const FORK = [30, 36] as const
+const WILLOW_GREEN = [2, 37] as const
+type Junction = 'square' | 'fork' | number
 
 interface GlobeDistrictArt {
   destination: { id: string }
   bearing: number
-  stops?: readonly { id: Place; longitude: number; latitude: number; junction: number }[]
+  stops?: readonly { id: Place; longitude: number; latitude: number; junction: Junction }[]
 }
 
 function globeBelt(turn: number, latitude: (longitude: number) => number) {
@@ -275,7 +279,7 @@ function globeBelt(turn: number, latitude: (longitude: number) => number) {
   return path
 }
 
-type Scenery = 'orchard' | 'meadow' | 'ridge' | 'willows' | 'flowers' | 'reeds' | 'rest' | 'stones'
+type Scenery = 'spring' | 'grove' | 'orchard' | 'meadow' | 'ridge' | 'willows' | 'flowers' | 'reeds' | 'rest' | 'stones'
 type ScenerySpot = readonly [kind: Scenery, longitude: number, latitude: number, scale: number]
 const RIDGELINE: readonly ScenerySpot[] = [
   ['ridge', -152, 65, .87], ['ridge', -105, 65, 1.02], ['ridge', -57, 68, .89], ['ridge', -10, 69, .95],
@@ -283,17 +287,21 @@ const RIDGELINE: readonly ScenerySpot[] = [
 ]
 const TOWN_SCENERY: Record<string, readonly ScenerySpot[]> = {
   [CAPY_STREET.id]: [
-    ['willows', -77, 50, .64], ['willows', -30, 45, .52], ['willows', 23, 59, .65], ['willows', 76, 50, .62],
-    ['willows', 31, 51, .4], ['meadow', -21, 33, .66], ['meadow', 4.5, 39, .49],
-    ['orchard', -36, 19, .61], ['orchard', 45, 23, .61], ['rest', -7, 34, .58],
-    ['rest', -38, 28.5, .5], ['flowers', -49, 29, .49], ['flowers', -32, 55, .58], ['flowers', 23, 35, .63],
-    ['flowers', 26, 32, .56], ['flowers', 55, 35, .5], ['stones', 9, 49, .49],
+    ['spring', ...SQUARE, .92], ['grove', -81, 50, .7], ['willows', -48, 64.5, .88],
+    ['grove', 13, 68, .83], ['willows', 63, 59, .59], ['grove', -24, 31.5, .55],
+    ['rest', 52.5, 34.5, .57], ['meadow', -12, 30, .63], ['flowers', 22, 31.5, .44],
+    ['orchard', -36, 19, .61], ['orchard', 45, 23, .61], ['flowers', -51, 28.5, .47],
+    ['rest', 25, 35, .49], ['flowers', -75, 47, .48], ['flowers', -30, 37, .44],
+    ['flowers', 25, 41, .39], ['flowers', -25, 21, .67], ['flowers', 40, 33, .58],
+    ['stones', 22, 24, .54], ['stones', -1, 52, .47],
   ],
   [WILLOW_LANE.id]: [
-    ['willows', -55, 57, 1.05], ['willows', -20, 61, .77], ['willows', 23, 57, .91], ['willows', 55, 43, .96],
-    ['orchard', -49, 41, .85], ['orchard', 37, 21, .75], ['meadow', -9, 36, .72], ['meadow', 49, 53, .75],
-    ['meadow', -40, 35, .66], ['rest', 14, 34, .62], ['flowers', -32, 49, .83], ['flowers', 18, 48, .77],
-    ['flowers', -16, 33, .68], ['flowers', 40, 33, .68], ['stones', 23, 49, .64],
+    ['spring', ...WILLOW_GREEN, 1.04], ['willows', -57, 58, .85], ['grove', -32, 62, .69],
+    ['grove', 28, 56, 1.08], ['willows', 64, 44, .87], ['grove', -61, 44, .91],
+    ['orchard', -48, 36, .8], ['orchard', 37, 21, .75], ['meadow', -11, 32, .64],
+    ['flowers', 45, 33, .5], ['willows', -13, 45, .68], ['rest', 16, 42, .78],
+    ['flowers', -18, 54, .52], ['flowers', 14, 51, .48], ['flowers', 17, 31.5, .57],
+    ['flowers', -26, 30.5, .62], ['flowers', 52, 48, .7], ['stones', 8, 46, .52],
   ],
 }
 const RIVER_DETAILS: readonly ScenerySpot[] = [-154, -113, -70, -46, 53, 73, 119, 157].map((longitude, index) => [
@@ -301,14 +309,44 @@ const RIVER_DETAILS: readonly ScenerySpot[] = [-154, -113, -70, -46, 53, 73, 119
 ])
 
 const GlobeScenery = memo(function GlobeScenery({ kind }: { kind: Scenery }) {
+  if (kind === 'spring') return <g stroke="#654137" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <ellipse rx="87" ry="40" fill="#e6c18e" stroke="#986548" />
+    <ellipse rx="79" ry="34" fill="#ffe6b8" stroke="#ffedc5" strokeWidth="9" strokeDasharray="14 4" />
+    <path d="M-61-12v13c0 32 122 32 122 0v-13Z" fill="#d88e65" />
+    <ellipse cy="-12" rx="61" ry="22" fill="#ffdda2" />
+    <ellipse cy="-10" rx="53" ry="17" fill="#4fbfc1" stroke="#518b88" />
+    <path d="M-44-8q5 8 25 8m61-7Q33 0 25-2" fill="none" stroke="#e9fff2" />
+    <path d="M-22-9q12-13 9-41h26q-3 29 9 41-22 8-44 0Z" fill="#f5c17b" />
+    <path d="M-37-49q5 19 37 19t37-19" fill="#e4a465" />
+    <ellipse cy="-49" rx="37" ry="10" fill="#96dcd0" />
+    <path d="M-29-47q-20-4-11 30m11-23q-4 6-2 14m53-18q8-5 8 25m6-29q17 3 9 23" fill="none" stroke="#f5fff3" strokeWidth="4.6" />
+    <path d="M-22-71C-43-82-25-96-16-83L15-81C30-99 40-77 22-71" fill="#efa956" />
+    <path d="M-25-66q2-19 25-19t25 19Q27-45 0-45T-25-66Z" fill="#ffcb68" />
+    <ellipse cy="-57" rx="14" ry="8" fill="#ffecaf" strokeWidth="2" />
+    <path d="M-15-67q3-5 6 0m18 0q3-5 6 0m-10 6h-4m-2 4q4 3 8 0" fill="none" stroke="#713f2b" />
+    <circle cy="-91" r="9" fill="#ff9847" />
+    <path d="M0-99q4-12 17-9-4 11-17 9Z" fill="#7fb562" stroke="#5b8a47" />
+  </g>
+  if (kind === 'grove') return <g strokeLinejoin="round" strokeLinecap="round">
+    <ellipse cy="4" rx="95" ry="20" fill="#37785e" opacity=".38" />
+    {([-47, 18, 55] as const).map((x,i) => <g key={x} transform={`translate(${x} ${[-7,-12,10][i]}) scale(${[.84,1,.66][i]})`}>
+      <path d="M-10 0q12-20 4-59h13Q2-17 11 0Z" fill="#bc8456" stroke="#835941" strokeWidth="3" />
+      <path d="M-37-54Q-53-77-29-93q5-36 34-32 28 1 28 32 27 19 3 40 3 23-32 19-34 10-41-20Z"
+        fill={['#87c46d','#fa9c93','#43a07d'][i]} stroke={i === 1 ? '#ad6660' : '#407557'} strokeWidth="3" />
+      <path d="M-31-78Q-18-85-21-98q8-23 30-17M-13-65l5-6" fill="none" stroke={i === 1 ? '#ffcfb2' : '#c8e791'} strokeWidth="7" />
+      <path d="M-23-44Q6-40 16-66q9 8 23-8-1 36-33 35Z" fill={i === 1 ? '#da7f79' : '#39865f'} />
+      <circle cx="13" cy="-91" r="6" fill="#fff4aa" /><circle cx="-18" cy="-81" r="4" fill="#fff1bc" />
+    </g>)}
+    <MeadowFlowers scale={.88} points={[[-55, 17], [-23, 7], [21, 19]]} />
+  </g>
   if (kind === 'ridge') return <>
-    <path d="M-177 7q33-33 72-42 35-44 86-37 44-16 87 19 62 0 107 51Z" fill="#9fbc9e" stroke="#94ae90" strokeWidth="1.5" />
-    <path d="M-147-1q35-30 86-29m114-19q25 5 42 20" stroke="#d4dec0" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-    <path d="M-180 12q54-34 115-16 57-20 101-1 70-15 131 16-115 24-347 1Z" fill="#b4c89e" />
-    <path d="m-113-6 17-7m12 4 13-6m107 8 28-7m21 5 22 2" fill="none" stroke="#a5bd94" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M-177 7q33-33 72-42 35-44 86-37 44-16 87 19 62 0 107 51Z" fill="#8fbfaf" stroke="#81b4a4" strokeWidth="1.5" />
+    <path d="M-147-1q35-30 86-29m114-19q25 5 42 20" stroke="#cce6cc" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+    <path d="M-180 12q54-34 115-16 57-20 101-1 70-15 131 16-115 24-347 1Z" fill="#a1caa6" opacity=".64" />
+    <path d="m-113-6 17-7m12 4 13-6m107 8 28-7m21 5 22 2" fill="none" stroke="#84b695" strokeWidth="1.6" strokeLinecap="round" />
   </>
   if (kind === 'willows') return <>
-    <path d="M-96 15q9-56 66-53 64-12 106 31 35 21-16 31-78 17-156-9Z" fill="#a3bb8d" />
+    <path d="M-96 15q9-56 66-53 64-12 106 31 35 21-16 31-78 17-156-9Z" fill="#417d65" opacity=".24" />
     <ShadeTree x={-61} y={-14} scale={.29} season="spring" />
     <ShadeTree x={21} y={-26} scale={.42} season="spring" />
     <ShadeTree x={-22} y={14} scale={.32} season="spring" />
@@ -316,31 +354,31 @@ const GlobeScenery = memo(function GlobeScenery({ kind }: { kind: Scenery }) {
     <MeadowFlowers scale={.55} points={[[-76, 14], [33, 20], [72, 32]]} />
   </>
   if (kind === 'orchard') return <>
-    <path d="M-111-15q63-29 153-26l58 35-17 46-169 5Z" fill="#d3c299" stroke="#a3ac85" strokeWidth="2.4" />
+    <path d="M-111-15q63-29 153-26l58 35-17 46-169 5Z" fill="#f5c988" fillOpacity=".4" stroke="#72996c" strokeWidth="2.4" />
     {[0, 1, 2, 3, 4].map(index => <g key={index} transform={`translate(${-73 + index * 29} ${9 - index * 3})`}>
-      <path d="m-18 24 31-47" stroke="#ae9a73" strokeWidth="7" strokeLinecap="round" />
+      <path d="m-18 24 31-47" stroke="#987349" strokeWidth="7" strokeLinecap="round" />
       {[0, 1, 2, 3].map(row => <g key={row} transform={`translate(${10 - row * 8} ${-24 + row * 13})`}>
         <path d="M0 2v8" stroke="#a48663" strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M-10 2q-7-6 1-11 5-7 11-4 8-2 10 8 5 8-8 9Z" fill={row % 2 ? '#87a779' : '#94b381'} stroke="#77996d" strokeWidth="1.2" />
-        <circle cx="-4" cy="-5" r="1.8" fill="#edc594" /><circle cx="5" cy="-4" r="1.7" fill="#e4ad91" />
+        <path d="M-10 2q-7-6 1-11 5-7 11-4 8-2 10 8 5 8-8 9Z" fill={row % 2 ? '#518d63' : '#76ab67'} stroke="#3a725a" strokeWidth="1.2" />
+        <circle cx="-4" cy="-5" r="1.8" fill="#ffdb8a" /><circle cx="5" cy="-4" r="1.7" fill="#ff9980" />
       </g>)}
     </g>)}
   </>
   if (kind === 'meadow') return <>
-    <path d="M-94-4q37-27 104-33 51-1 83 34-23 38-108 35-53-1-79-32Z" fill="#b5c68d" stroke="#a0b47f" strokeWidth="1.6" />
-    <path d="M-70 0q57-33 126-16m-104 32q36-18 83-16" fill="none" stroke="#d1d79e" strokeWidth="3" strokeLinecap="round" />
+    <path d="M-94-4q37-27 104-33 51-1 83 34-23 38-108 35-53-1-79-32Z" fill="#78b675" fillOpacity=".36" stroke="#80ad79" strokeWidth="1.6" />
+    <path d="M-70 0q57-33 126-16m-104 32q36-18 83-16" fill="none" stroke="#d6eca1" strokeWidth="3" strokeLinecap="round" />
     <MeadowFlowers scale={.63} points={[[-70, 5], [-44, 9], [-17, -13], [18, -12], [43, 15], [66, 5]]} />
-    <path d="M-79 21 65 29m-137-19v21m39-19v20M7 14v20m43-18v19" fill="none" stroke="#b2926f" strokeWidth="4" strokeLinecap="round" />
-    <path d="M-78 18 63 25" stroke="#e2c198" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M-79 21 65 29m-137-19v21m39-19v20M7 14v20m43-18v19" fill="none" stroke="#9d6848" strokeWidth="4" strokeLinecap="round" />
+    <path d="M-78 18 63 25" stroke="#ffe0a6" strokeWidth="1.8" strokeLinecap="round" />
     <path d="M-65-12q6 3 10-4m14-3q6 3 11-3m56 7q6 4 13-2m9 19 7-4m-76 11 8-5" fill="none" stroke="#8fa877" strokeWidth="1.7" strokeLinecap="round" />
   </>
   if (kind === 'rest') return <>
-    <path d="M-65 13q23-29 92-25 23 0 34 18-12 17-48 21-49 10-78-14Z" fill="#c8cb9a" />
+    <path d="M-65 13q23-29 92-25 23 0 34 18-12 17-48 21-49 10-78-14Z" fill="#508760" opacity=".26" />
     <path d="M-60 17q28 13 66 7m-51-10 7-3m61 9 9-3" fill="none" stroke="#e6d8ad" strokeWidth="2" strokeLinecap="round" />
-    <g transform="translate(-18 0)" stroke="#9c7c63" strokeWidth="1.75" strokeLinejoin="round">
-      <path d="M-30-27 35-29l-1 19-63 3Z" fill="#cfa487" />
+    <g transform="translate(-18 0)" stroke="#794c3b" strokeWidth="1.75" strokeLinejoin="round">
+      <path d="M-30-27 35-29l-1 19-63 3Z" fill="#d99669" />
       <path d="M-26-14h57m-55 18v12M28 5v12m-55-44v28m57-28v25" strokeLinecap="round" />
-      <path d="M-29-5 34-8 43 3l-68 4Z" fill="#dab68e" />
+      <path d="M-29-5 34-8 43 3l-68 4Z" fill="#edb47f" />
       <path d="M-26-21 31-23m-52 22 54-3" stroke="#f4d3a7" strokeWidth="1.45" strokeLinecap="round" />
     </g>
     <path d="M47 15v-51q0-9 9-9" fill="none" stroke="#8b8269" strokeWidth="3.5" strokeLinecap="round" />
@@ -348,7 +386,7 @@ const GlobeScenery = memo(function GlobeScenery({ kind }: { kind: Scenery }) {
     <MeadowFlowers scale={.43} points={[[-51, 9], [24, 13], [63, 16]]} />
   </>
   if (kind === 'stones') return <>
-    <path d="M-65 5q14-21 59-19 59-18 81 11-18 20-73 21-39-4-67-13Z" fill="#9eb78c" opacity=".64" />
+    <path d="M-65 5q14-21 59-19 59-18 81 11-18 20-73 21-39-4-67-13Z" fill="#34765e" opacity=".64" />
     <path d="M-39 11q-8-9 4-18 6-12 25-12 14 1 18 15l-3 15Z"
       fill="#c0b7a0" stroke="#9a9b82" strokeWidth="1.6" />
     <path d="M-34-3q14-15 32-9l-7 6q-14-3-25 3Z" fill="#ded4b8" />
@@ -365,10 +403,20 @@ const GlobeScenery = memo(function GlobeScenery({ kind }: { kind: Scenery }) {
     <path d="M-29 0q-9-6-16 1 3 5 14 4l-4-3Z" fill="#a9c58d" stroke="#7ca880" strokeWidth="1.25" />
     <path d="M56 16q-8-6-15 0 5 7 15 6l-3-3Z" fill="#a9c58d" stroke="#7ca880" strokeWidth="1.25" />
   </>
-  return <MeadowFlowers scale={1.07} points={[[-54, 2], [-27, 13], [-8, -4], [24, -7], [48, 11]]} />
+  return <g strokeWidth="2.5" strokeLinejoin="round">
+    <ellipse rx="59" ry="15" cy="6" fill="#729649" opacity=".27" />
+    {['#fff7db','#ff9588','#fff6d0','#ffcf54','#fff7db'].map((color,i) => <g key={i}
+      transform={`translate(${i*24-48} ${[3,13,-4,6,0][i]}) rotate(${i*12-22})`}>
+      <path d="M0 5Q-14 6-16-6-5-9 0 5 4-10 17-9 16 4 0 5" stroke="#55824a" fill="#82bc60" />
+      <path d="M0-18C-13-29-22-12-11-9Q-15 6-1-3 10 9 12-7 23-14 9-18 7-28 0-18Z" stroke="#b47b48" fill={color} />
+      <circle cy="-11" r="5" fill="#f7a83c" />
+    </g>)}
+  </g>
 })
 
 const SPRITE_BOXES: Record<Scenery, readonly [number, number, number, number]> = {
+  spring: [-88, -135, 176, 178],
+  grove: [-109, -145, 219, 179],
   ridge: [-187, -97, 374, 138],
   willows: [-132, -142, 268, 196],
   orchard: [-122, -74, 245, 115],
@@ -444,7 +492,7 @@ function GlobeDetails({ turn, districts }: { turn: number; districts: readonly G
     const { width, height } = GLOBE_SCENE
     context.setTransform(layer.width / width, 0, 0, layer.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
-    const verticalScale = Math.min(1, (layer.width / width) / (layer.height / height) * 1.6)
+    const aspect = (layer.width / width) / (layer.height / height)
     const townFeatures = districts.flatMap(({ destination, bearing }) => (TOWN_SCENERY[destination.id] ?? []).map(
       ([kind, longitude, latitude, scale]): ScenerySpot => [kind, bearing + longitude, latitude, scale],
     ))
@@ -455,7 +503,11 @@ function GlobeDetails({ turn, districts }: { turn: number; districts: readonly G
       // Tall ridges reach the skyline sooner than trees as the globe turns.
       const horizon = kind === 'ridge' ? .28 : .16
       const opacity = Math.min(1, (depth - horizon) * 5)
-      if (opacity > 0) drawGlobeSprite(context, sprites, kind, x, y, lean * .75, scale * (.5 + depth * .6), verticalScale, opacity)
+      if (opacity <= 0) continue
+      // Keep upright details round while the turf stretches with the viewport.
+      const upright = kind === 'spring' || kind === 'grove' || kind === 'willows' || kind === 'rest'
+      const size = scale * (.5 + depth * .6) * (upright ? Math.min(1, 1.14 / aspect) : 1)
+      drawGlobeSprite(context, sprites, kind, x, y, lean * .75, size, upright ? aspect : Math.min(1, aspect * 1.6), opacity)
     }
   })
 
@@ -531,46 +583,69 @@ export function GlobeGround({ turn, districts }: { turn: number; districts: read
     return bridge ? [{ id: destination.id, ...bridge }] : []
   })
   const bridgeApproaches = bridges.map(bridge => bridge.approach).join('')
-  const walks = districts.flatMap(({ stops }) => stops ?? []).flatMap(({ id: place, longitude, latitude, junction }) => {
-    const start = projectGlobe(longitude, latitude, turn)
-    const end = projectGlobe(junction, trailLatitude(junction), turn)
-    const depth = Math.min(start.depth, end.depth)
-    if (depth <= .05) return []
-    const [nearDoor, nearRoad] = WALK_BENDS[place] ?? [0, 0]
-    const bend = Math.min(1, depth * 1.35)
-    const dy = end.y - start.y
-    const path = `M${start.x} ${start.y}C${start.x + nearDoor * bend} ${start.y + dy * .38} ${end.x + nearRoad * bend} ${start.y + dy * .66} ${end.x} ${end.y}`
-    return [{ place, depth, path }]
+  // Project the shared junctions once per town so the paths stay connected during a swipe.
+  const walks = districts.flatMap(({ destination, bearing, stops }) => {
+    if (!stops) return []
+    const willow = destination.id === WILLOW_LANE.id
+    const local = ([offset, lat]: readonly [number, number]) => projectGlobe(bearing + offset, lat, turn)
+    const square = local(willow ? WILLOW_GREEN : SQUARE)
+    const fork = local(FORK)
+    const road = (offset: number) => projectGlobe(bearing + offset, trailLatitude(bearing + offset), turn)
+    function walk(key: string, start: typeof square, end: typeof square, nearDoor: number, nearRoad: number, place?: Place) {
+      const depth = Math.min(start.depth, end.depth)
+      if (depth <= .05) return []
+      const bend = Math.min(1, depth * 1.35)
+      const dy = end.y - start.y
+      const bow = (place === 'willow-cottage' || place === 'pond-garden') ? 40 * bend : 0
+      const path = `M${start.x} ${start.y}C${start.x + nearDoor * bend} ${start.y + dy * .6 + bow} ${end.x + nearRoad * bend} ${end.y - dy * .28 + bow} ${end.x} ${end.y}`
+      return [{ key, place, depth, path }]
+    }
+    const paths = stops.flatMap(({ id, longitude, latitude, junction }) => {
+      const start = projectGlobe(longitude, latitude, turn)
+      const end = junction === 'square' ? square : junction === 'fork' ? fork : road(junction)
+      return walk(id, start, end, ...WALK_BENDS[id], id)
+    })
+    paths.push(...walk(destination.id, square, road(willow ? 8 : -5), willow ? 92 : -89, 71))
+    if (!willow) paths.push(...walk('market', fork, road(33), 20, -6))
+    return paths
   })
-  return <div className="globe-ground" aria-hidden="true">
+  const crown = `ellipse(${span / width * 100}% ${heightRadius / height * 100}% at 50% ${centerY / height * 100}%)`
+  return <div className="globe-ground" aria-hidden="true" style={{ '--crown': crown } as CSSProperties}>
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
     <defs>
-      <linearGradient id={`${id}-turf`} x2="0" y2="1">
-        <stop stopColor="#c8d8a1" /><stop offset=".27" stopColor="#b2ca8f" /><stop offset=".57" stopColor="#a3bd83" />
+      <linearGradient id={`${id}-turf`} x2="0" y2=".5">
+        <stop stopColor="var(--hilltop)" />
+        <stop offset=".52" stopColor="var(--meadow)" />
+        <stop offset="1" stopColor="var(--riverbank)" />
       </linearGradient>
+      <radialGradient id={`${id}-sunlight`} cx=".61" cy=".22" r=".46">
+        <stop stopColor="#fff5bc" stopOpacity=".42" />
+        <stop offset="1" stopColor="#fff5bc" stopOpacity="0" />
+      </radialGradient>
       <clipPath id={`${id}-crown`}><ellipse {...land} /></clipPath>
     </defs>
-    <ellipse {...land} fill={`url(#${id}-turf)`} stroke="#92ae88" strokeWidth="2.6" />
+    <ellipse {...land} fill={`url(#${id}-turf)`} stroke="var(--riverbank)" strokeWidth="2.6" />
     <g clipPath={`url(#${id}-crown)`}>
-      <path d={uplands} fill="none" stroke="#9bb881" strokeWidth="97" strokeLinecap="round" opacity=".34" />
-      <path d={uplands} fill="none" stroke="#cedeab" strokeWidth="39" strokeLinecap="round" opacity=".45" />
+      <path d={uplands} fill="none" stroke="#438873" strokeWidth="97" strokeLinecap="round" opacity=".15" />
+      <path d={uplands} fill="none" stroke="#e8f1c6" strokeWidth="39" strokeLinecap="round" opacity=".18" />
+      <ellipse className="globe-sunlight" {...land} fill={`url(#${id}-sunlight)`} />
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={river} stroke="#86aa85" strokeWidth="62" />
-        <path d={river} stroke="#94bcb4" strokeWidth="53" />
-        <path d={river} stroke="#88b4ad" strokeWidth="37" />
-        <path d={shallows} stroke="#c1dbce" strokeWidth="8" opacity=".31" />
-        <path d={shallows} stroke="#d7ead6" strokeWidth="2.3" strokeDasharray="16 13 7 48" opacity=".74" />
+        <path d={river} stroke="#538e79" strokeWidth="62" />
+        <path d={river} stroke="#94dfcd" strokeWidth="53" />
+        <path d={river} stroke="var(--river)" strokeWidth="37" />
+        <path d={shallows} stroke="#c8f3eb" strokeWidth="8" opacity=".35" />
+        <path d={shallows} stroke="#f0fff9" strokeWidth="2.3" strokeDasharray="16 13 7 48" opacity=".88" />
         {/* Draw all road edges below the pavement so junctions have one continuous surface. */}
-        {walks.map(({ place, depth, path }) => <path key={place} d={path} stroke="#89a172" strokeWidth="27" opacity={Math.min(1, depth * 6) * .27} />)}
-        {walks.map(({ place, depth, path }) => <path key={place} d={path} stroke="#bba77d" strokeWidth={12 + 6 * depth} opacity={Math.min(1, depth * 6)} />)}
-        <path d={bridgeApproaches} stroke="#bba77d" strokeWidth="18" />
-        <path d={trail} stroke="#bba77d" strokeWidth="28" />
-        {walks.map(({ place, depth, path }) => <g key={place} opacity={Math.min(1, depth * 6)}>
-          <path data-globe-walk={place} d={path} stroke="#f1d5a4" strokeWidth={9 + 6 * depth} />
-          <path d={path} stroke="#ffebc0" strokeWidth={3 + 2 * depth} strokeDasharray="6 11 3 12 8 16" />
+        {walks.map(({ key, depth, path }) => <path key={key} d={path} stroke="#538664" strokeWidth="27" opacity={Math.min(1, depth * 6) * .22} />)}
+        {walks.map(({ key, depth, path }) => <path key={key} d={path} stroke="#bc916b" strokeWidth={12 + 6 * depth} opacity={Math.min(1, depth * 6)} />)}
+        <path d={bridgeApproaches} stroke="#bc916b" strokeWidth="18" />
+        <path d={trail} stroke="#bc916b" strokeWidth="28" />
+        {walks.map(({ key, place, depth, path }) => <g key={key} opacity={Math.min(1, depth * 6)}>
+          <path data-globe-walk={place} d={path} stroke="var(--path-sand)" strokeWidth={9 + 6 * depth} />
+          <path d={path} stroke="#fff1d6" strokeWidth={3 + 2 * depth} strokeDasharray="6 11 3 12 8 16" opacity=".78" />
         </g>)}
-        <path d={bridgeApproaches} data-bridge-approaches stroke="#ead1a0" strokeWidth="14" />
-        <path d={trail} data-globe-trail stroke="#ead1a0" strokeWidth="24" />
+        <path d={bridgeApproaches} data-bridge-approaches stroke="var(--path-sand)" strokeWidth="14" />
+        <path d={trail} data-globe-trail stroke="var(--path-sand)" strokeWidth="24" />
         <path d={trail} stroke="#fff0c7" strokeWidth="1.7" strokeDasharray="8 10 2 8" opacity=".84" />
       </g>
       {bridges.map(bridge => <GlobeFootbridge key={bridge.id} {...bridge} />)}
@@ -579,36 +654,6 @@ export function GlobeGround({ turn, districts }: { turn: number; districts: read
     <GlobeDetails turn={turn} districts={districts} />
   </div>
 }
-
-// The landing point in each illustration's 410 × 378 view box.
-export const GLOBE_DOOR_ANCHORS: Record<Place, readonly [number, number]> = {
-  home: [190, 362], salon: [18 + .96 * SALON_DOOR_X, 350],
-  bakery: [18 + .96 * SHOP_DOOR_X.bakery, 351], 'flower-shop': [18 + .96 * SHOP_DOOR_X['flower-shop'], 351],
-  'toy-shop': [18 + .96 * SHOP_DOOR_X['toy-shop'], 350], 'post-office': [18 + .96 * SHOP_DOOR_X['post-office'], 357],
-  'music-shop': [18 + .96 * SHOP_DOOR_X['music-shop'], 350],
-  'willow-cottage': [190, 362], 'little-library': [190, 362], 'pond-garden': [184, 332],
-}
-
-export const GlobePlaceArt = memo(function GlobePlaceArt({ place }: { place: Place }) {
-  const building = { home: 'cottage', 'willow-cottage': 'willow', 'little-library': 'library' } as const
-  return <svg viewBox="0 0 410 378" aria-hidden="true" overflow="visible">
-    {place === 'pond-garden' ? <>
-      <path d="M16 293q22-71 142-67 53-44 150-3 77 7 81 55 3 47-77 54H93Q12 332 16 293Z" fill="#a7b785" stroke="#8fa780" strokeWidth="4" />
-      <path d="M29 292q23-62 133-57 52-37 140-1 67 6 74 44 6 35-66 43H93q-61-1-64-29Z" fill="#aac9bd" stroke="#8fae9f" strokeWidth="2" />
-      <path d="M47 287q31-41 91-40m-68 56q39 13 81 11m166-62q31 8 41 25" fill="none" stroke="#d8e5cd" strokeWidth="4" strokeLinecap="round" opacity=".8" />
-      <WaterLines points={[[36, 290], [153, 300], [270, 287]]} />
-      <ShadeTree x={313} y={232} scale={.88} season="spring" />
-      <Gazebo x={62} y={88} scale={1.09} />
-      <g transform="translate(239 278) scale(.64)"><BackyardDuck /></g>
-      <g transform="translate(271 288) scale(.44)"><BackyardDuck chick /></g>
-      <g transform="translate(92 306) scale(.64)"><GlobeScenery kind="stones" /></g>
-      <g transform="translate(341 295) scale(.56)"><MeadowFlowers points={[[-22, 3], [2, 12], [22, 0]]} /></g>
-    </> : place === 'salon' ? <SalonStorefront x={18} y={7} scale={.96} />
-      : isCapyShop(place) ? <ShopStorefront shop={place} x={18} y={7} scale={.96} />
-      : <VillageBuilding building={building[place]} x={25} y={3} scale={.94} />}
-    <ShopAccents place={place} />
-  </svg>
-})
 
 const STREET_BUILDINGS: Partial<Record<Place, readonly [Landmark, number, number]>> = {
   home: ['cottage', 226, 1.42],
@@ -649,15 +694,29 @@ function SideRoad({ x, color }: { x: number; color: string }) {
   </g>
 }
 
-export const WorldStreetArt = memo(function WorldStreetArt({ road }: { road: RoadId }) {
+function EveningLight({ phase }: { phase: DayPhase }) {
+  const id = useId()
+  if (phase !== 'night' && phase !== 'dusk') return null
+  const night = phase === 'night'
+  return <>
+    <defs><linearGradient id={id} x2="0" y2="1">
+      <stop stopColor="#313672" stopOpacity="0" />
+      <stop offset=".48" stopColor={night ? '#202554' : '#ff9e72'} stopOpacity={night ? .46 : .18} />
+      <stop offset="1" stopColor={night ? '#242043' : '#60375a'} stopOpacity={night ? .43 : .18} />
+    </linearGradient></defs>
+    <rect width="100%" height="100%" fill={`url(#${id})`} pointerEvents="none" />
+  </>
+}
+
+export const WorldStreetArt = memo(function WorldStreetArt({ road, phase }: { road: RoadId; phase: DayPhase }) {
   const { start, end } = ROADS[road]
   const width = end - start
   const stops = STREET_STOPS.filter(stop => roadAt(stop.position) === road)
   const turns = JUNCTIONS.filter(junction => roadAt(junction.position) === road)
   const limits = streetLimits(road)
   const season = road === 'melody' ? 'fall' : road === 'market' ? 'summer' : 'spring'
-  return <svg className="street-art" viewBox={`0 0 ${width} 1180`} aria-hidden="true" preserveAspectRatio="none">
-    <OutdoorSky conditions={SKY} width={width} height={760} horizon={510} skyline={[445, 445]} orb={[width * .64, 147, 61]}
+  return <svg className="street-art" data-phase={phase} viewBox={`0 0 ${width} 1180`} aria-hidden="true" preserveAspectRatio="none">
+    <OutdoorSky conditions={{ ...SPRING_MORNING, phase }} width={width} height={760} horizon={510} skyline={[445, 445]} orb={[width * .64, 147, 61]}
       clouds={[[98, 129, 211, 68], [650, 79, 307, 92], [1195, 201, 263, 70], [1715, 107, 242, 67], [2250, 181, 297, 86],
         [2830, 86, 302, 90], [3430, 122, 253, 72]]} />
     <path d="M0 374q215-192 451-94t446 11q314-122 623 46t715-40q395-182 748 20t731-14q416-134 846 31V760H0Z"
@@ -727,6 +786,7 @@ export const WorldStreetArt = memo(function WorldStreetArt({ road }: { road: Roa
     <path d={`M0 1018h${width}`} stroke="#fff1c9" strokeWidth="6" strokeLinecap="round" strokeDasharray="53 38" opacity=".88" />
     <path d={`M0 1162h${width}`} stroke="#dedfd4" strokeWidth="5" />
     <path d={`M0 1175h${width}`} stroke="#878f8a" strokeWidth="10" />
+    <EveningLight phase={phase} />
   </svg>
 })
 
@@ -759,13 +819,13 @@ export const StreetCarArt = memo(function StreetCarArt({ facing, driver }: { fac
   </svg>
 })
 
-export function PondGardenArt() {
+export function PondGardenArt({ phase }: { phase: DayPhase }) {
   const water = useId()
-  return <svg className="pond-art" viewBox="0 0 1520 900" preserveAspectRatio="none" aria-hidden="true">
+  return <svg className="pond-art" data-phase={phase} viewBox="0 0 1520 900" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id={water} x2="0" y2="1"><stop stopColor="#b5cec3" /><stop offset="1" stopColor="#94b9b2" /></linearGradient>
     </defs>
-    <OutdoorSky conditions={SKY} width={1520} height={440} horizon={320} skyline={[320, 320]} orb={[1020, 104, 49]}
+    <OutdoorSky conditions={{ ...SPRING_MORNING, phase }} width={1520} height={440} horizon={320} skyline={[320, 320]} orb={[1020, 104, 49]}
       clouds={[[172, 91, 182, 55], [731, 51, 218, 61], [1233, 120, 174, 50]]} />
     <path d="M0 283q201-134 402-25 141 75 344-34t363 15q156-78 411 60v142H0Z" fill="#becfb0" />
     <path d="M0 365q198-122 442-54t419 12q311-136 659 12v162H0Z" fill="#a8bf9d" />
@@ -796,6 +856,7 @@ export function PondGardenArt() {
       <path d="M18 8q8-36 4-48m-2 45q15-25 24-26m-22 24Q14-29 8-32" fill="none" stroke="#7d9b6c" strokeWidth="3.3" strokeLinecap="round" />
     </g>)}
     <MeadowFlowers scale={1.7} points={[[97, 425], [369, 421], [506, 394], [839, 333], [1470, 446], [65, 838], [532, 871], [576, 843], [987, 872], [1272, 842], [1443, 815]]} />
+    <EveningLight phase={phase} />
   </svg>
 }
 

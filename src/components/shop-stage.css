@@ -1,0 +1,13 @@
+.room-view > .shop-stage {
+  position: relative;
+  height: auto;
+  isolation: isolate;
+  overflow: clip;
+}
+.shop-scenery { position: absolute; inset: 0; cursor: grab; }
+.shop-entry { position: absolute; pointer-events: none; }
+/* Chrome checks the SVG root for touch drags. Allow swipes over tap-only
+   stations until an item can be picked up. The scenery always pans. */
+.shop-stage .workshop-art:not(:has([data-world-grab])) { touch-action: pan-x; }
+[data-item-mode] .shop-stage .workshop-art { touch-action: none; }
+.room-view[data-panning=true] .shop-scenery { cursor: grabbing; }

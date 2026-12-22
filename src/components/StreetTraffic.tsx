@@ -7,7 +7,7 @@ import type { Pass, Vehicle } from '../game/traffic'
 import type { Look } from '../game/model'
 import { Capybara } from './Capybara'
 
-function Neighbor({ x, y, scale = 1, hat }: { x: number; y: number; scale?: number; hat?: Vehicle }) {
+export function Neighbor({ x, y, scale = 1, hat }: { x: number; y: number; scale?: number; hat?: Vehicle }) {
   const fur = hat === 'roadster' ? '#ac7454' : hat === 'flower-truck' ? '#e4b27a' : '#cd905c'
   return <g transform={`translate(${x} ${y}) scale(${scale})`} stroke="#71482e" strokeWidth="2.3">
     <path d="M-17 14q14-8 32 0l6 19h-42Z" fill={hat === 'school-bus' ? '#83b0a4' : '#e48978'} />

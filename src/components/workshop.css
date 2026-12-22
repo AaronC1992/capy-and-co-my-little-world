@@ -7,7 +7,6 @@
 .workshop-action:active .workshop-object { transform: scale(.92) translateY(3px); }
 .workshop-action:focus-visible .workshop-hit { stroke: #385c57; stroke-width: 4px; stroke-dasharray: 6 5; }
 .workshop-action[aria-pressed=true] > .workshop-object { filter: drop-shadow(0 0 6px #fff8bd); }
-.workshop-roster { position: absolute; left: var(--hud-left); bottom: calc(var(--hud-bottom) + 54px); z-index: 3; border-radius: 999px; }
 .workshop-stage .resident-slot, .pond-scene .resident-slot { --resident-width: min(23vw, 31svh); }
 .workshop-stage .room-residents, .pond-scene .room-residents { z-index: 1; }
 .workshop-stage .room-residents:has([data-moving=true]) { z-index: 4; }
@@ -52,4 +51,14 @@
 @keyframes workshop-hit { 30% { transform: translateY(7px) scale(1.03,.89); } 72% { transform: translateY(-3px) scale(.99,1.04); } }
 @keyframes workshop-spin { to { transform: rotate(360deg); } }
 @keyframes workshop-mist { from { transform: scale(.37); } to { transform: translate(-52px,-50px) scale(1.35); opacity: 0; } }
-@media (max-width: 850px) { .workshop-roster { font-size: .75rem; } }
+
+/* Salon styling tools keep their original 1520 by 520 coordinate frame. */
+.world-game .room-stage[data-shop-width] {
+  --room-ratio: 1900 / 520;
+  width: max(100cqw, calc(100cqh * 1900 / 520));
+  top: min(0px, calc(100cqh - 100cqw * 520 / 1900));
+}
+.room-stage[data-shop-width] > .shelf-stock:not(.salon-play) {
+  width: calc(100% * 1520 / 1900);
+  --room-ratio: 1520 / 520;
+}

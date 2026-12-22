@@ -1,3 +1,4 @@
+import { salonWashOffset } from '../game/shopLayout'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -257,7 +258,7 @@ export function BathSupplies({ salon = false, decor, active, onWork, onFlutter, 
       <SinkBottle />
     </ShelfItem>
     </MovedDecor><MovedDecor id="shower" decor={decor}>
-    <ShelfItem id="shampoo" label="Shampoo" base={[1366, 260]} active={active} onToggle={() => onToggle('shampoo')} pressed={heldTool === 'shampoo'}
+    <ShelfItem id="shampoo" label="Shampoo" base={[salon ? 1366 + salonWashOffset : 1366, 260]} active={active} onToggle={() => onToggle('shampoo')} pressed={heldTool === 'shampoo'}
       renderCarry={carryTool('soap', <ShampooBottle />)}><ShampooBottle /></ShelfItem>
     </MovedDecor>
   </div>

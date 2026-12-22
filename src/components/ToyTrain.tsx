@@ -2,25 +2,25 @@ import { memo, useLayoutEffect, useRef } from 'react'
 import { projectTrain, stepToyTrain, TOY_TRAIN_CARS, toyTrainConsist } from '../game/toyTrain'
 import type { ToyTrainCar, TrainMotion, TrainPose } from '../game/toyTrain'
 
-const WHEEL_BAR = '#8d6e65'
+const WHEEL_BAR = '#49332f'
 const ENGINE = { halfLength: 31, halfWidth: 13, roofs: [[-28, -7, 44], [-7, 23, 28]] }
 const CARRIAGE = { halfLength: 27, halfWidth: 13, roofs: [[-25, 25, 34]] }
 const CAR_PAINT = {
-  caboose: { body: '#d9a768', roof: '#dfbf7c', top: '#eccd88', edge: '#aa8158', door: '#bf8d60', stripe: '#edc785' },
-  passenger: { body: '#99b3bf', roof: '#838eae', top: '#a9b2c8', edge: '#7486a0', door: '#879eae', stripe: '#e2d7c3' },
-  cargo: { body: '#a3b49a', roof: '#8ea387', top: '#bcc9a6', edge: '#7d927b', door: '#8ea587', stripe: '#c7d2ae' },
+  caboose: { body: '#ffb733', roof: '#f08530', top: '#ffd463', edge: '#49332f', door: '#e28729', stripe: '#fff3ae' },
+  passenger: { body: '#5aaee6', roof: '#4265a1', top: '#91d7f4', edge: '#49332f', door: '#3876ae', stripe: '#fff4ca' },
+  cargo: { body: '#67b768', roof: '#33845a', top: '#9bdb80', edge: '#49332f', door: '#43905c', stripe: '#d5f39e' },
 } as const
 
 function Wheels({ coach = false }: { coach?: boolean }) {
   return <>
     <path d={coach ? 'M-24-8H24' : 'M-26-8h53'} stroke={WHEEL_BAR} strokeWidth="3.2" />
     {(coach ? [-17, 17] : [-23, -5, 21]).map((x, index) => <g key={x} transform={`translate(${x} -7)`}>
-      <circle r={index === 1 && !coach ? 6.8 : 6.1} fill="#736575" stroke="#65596c" strokeWidth="1.9" />
+      <circle r={index === 1 && !coach ? 6.8 : 6.1} fill="#4c4450" stroke="#49332f" strokeWidth="1.9" />
       <g data-train-spokes>
-        <circle r="3.8" fill="#d0b38f" />
-        <path d="M-3.4 0h6.8M0-3.4v6.8" stroke="#9b847d" strokeWidth="1.1" />
+        <circle r="3.8" fill="#ffa846" />
+        <path d="M-3.4 0h6.8M0-3.4v6.8" stroke="#813f26" strokeWidth="1.1" />
       </g>
-      <circle r="1.25" fill="#f2d7a0" />
+      <circle r="1.25" fill="#ffed9b" />
     </g>)}
   </>
 }
@@ -36,10 +36,11 @@ function CarSide({ car }: { car: ToyTrainCar }) {
       <rect x="-10" y="-27" width="20" height="16" rx="1.7" fill={paint.door} stroke={paint.edge} strokeWidth="1.35" />
       <path d="m-7-13 14-12m-3 7h3" fill="none" stroke={paint.stripe} strokeWidth="1.45" />
     </> : (car === 'caboose' ? [-16, 2] : [-19, -5, 9]).map(x => <g key={x} transform={`translate(${x} -25)`}>
-      <rect width="11" height="8" rx="2" fill="#f8e7c1" stroke={paint.edge} strokeWidth="1.1" />
+      <rect width="11" height="8" rx="2" fill="#fff1ce" stroke={paint.edge} strokeWidth="1.1" />
       <path d="m2 5 5-3" stroke="#fff6da" strokeWidth="1.3" />
     </g>)}
-    <path d="M-28-11h56v5h-56Z" fill="#ae8262" stroke="#906e5d" strokeWidth="1.6" />
+    <path d="M-28-11h56v5h-56Z" fill="#9b5241" stroke="#49332f" strokeWidth="1.6" />
+    {car === 'caboose' && <path d="m17-25 1.8 3.5 3.8.4-2.8 2.8.6 3.4-3.4-1.7-3.4 1.7.6-3.4-2.8-2.8 3.8-.4Z" fill="#fff4ba" stroke="#98431f" strokeWidth=".9"/>}
     <Wheels coach />
   </>
 }
@@ -53,16 +54,17 @@ export function LooseTrainCarArt({ car }: { car: ToyTrainCar }) {
 
 function EngineSide() {
   return <>
-    <path d="M-28-10v-26q0-6 6-6h13q6 0 6 6v26Z" fill="#b9859c" stroke="#946c85" strokeWidth="2" />
-    <path d="M-32-39h31v-3q-3-4-7-4h-16q-6 1-8 7Z" fill="#9d718f" stroke="#896683" strokeWidth="1.6" />
-    <rect x="-24" y="-35" width="15" height="13" rx="3" fill="#f2dfb8" stroke="#996f89" strokeWidth="1.35" />
+    <path d="M-28-10v-26q0-6 6-6h13q6 0 6 6v26Z" fill="#ee5c4e" stroke="#49332f" strokeWidth="2" />
+    <path d="M-32-39h31v-3q-3-4-7-4h-16q-6 1-8 7Z" fill="#af3a3d" stroke="#49332f" strokeWidth="1.6" />
+    <rect x="-24" y="-35" width="15" height="13" rx="3" fill="#ffdb82" stroke="#6e3830" strokeWidth="1.35" />
     <path d="M-22-27l7-6m-4 10 7-6" stroke="#fff4d3" strokeWidth="1.6" />
-    <path d="M-5-29h27q7 0 7 10v8H-5Z" fill="#9ab9a6" stroke="#779486" strokeWidth="2" />
-    <path d="M-3-25h25m-14-4v15m13-14v14" stroke="#d3dfb5" strokeWidth="1.5" />
-    <path d="M17-29v-10h8v10m-10-10h12v-4H15Z" fill="#a98391" stroke="#896d85" strokeWidth="1.55" />
-    <path d="M-31-12h60l4 5H-31Z" fill="#c39386" stroke="#9a746e" strokeWidth="1.7" />
-    <path d="M28-9l6-5 3 6Z" fill="#e4b478" stroke="#a47e69" strokeWidth="1.5" />
-    <circle cx="25" cy="-20" r="3.1" fill="#f8d58a" stroke="#a7866e" strokeWidth="1.2" />
+    <path d="M-24-18h16m-14 3h7" stroke="#ffc25b" strokeWidth="1.5"/>
+    <path d="M-5-29h27q7 0 7 10v8H-5Z" fill="#1f9887" stroke="#49332f" strokeWidth="2" />
+    <path d="M-3-25h25m-14-4v15m13-14v14" stroke="#ffe089" strokeWidth="1.5" />
+    <path d="M17-29v-10h8v10m-10-10h12v-4H15Z" fill="#624050" stroke="#49332f" strokeWidth="1.55" />
+    <path d="M-31-12h60l4 5H-31Z" fill="#df4d39" stroke="#49332f" strokeWidth="1.7" />
+    <path d="M28-9l6-5 3 6Z" fill="#ffb134" stroke="#a47e69" strokeWidth="1.5" />
+    <circle cx="25" cy="-20" r="3.1" fill="#ffefa1" stroke="#a7866e" strokeWidth="1.2" />
     <Wheels />
   </>
 }
@@ -73,23 +75,23 @@ function CarEnd({ car, front }: { car: ToyTrainCar; front: boolean }) {
     <rect x="-13" y="-34" width="26" height="26" rx="3" fill={front ? paint.body : paint.door} stroke={paint.edge} strokeWidth="1.8" />
     {car === 'cargo'
       ? <path d="M-10-25h20m-20 5h20m-20 5h20" stroke={paint.stripe} strokeWidth="1.2" />
-      : <rect x="-7" y="-29" width="14" height="11" rx="2" fill="#f3dfb6" stroke={paint.edge} strokeWidth="1.4" />}
-    <path d="M-13-9h26m-10-7v6" stroke="#967557" strokeWidth="1.9" />
-    <circle cx="8" cy="-13" r="2.2" fill="#ecc487" />
+      : <rect x="-7" y="-29" width="14" height="11" rx="2" fill="#fff1ca" stroke={paint.edge} strokeWidth="1.4" />}
+    <path d="M-13-9h26m-10-7v6" stroke="#653c2c" strokeWidth="1.9" />
+    <circle cx="8" cy="-13" r="2.2" fill="#ffb640" />
   </>
 }
 
 function EngineEnd({ front }: { front: boolean }) {
   return front ? <>
-    <path d="M-14-9v-12q0-11 14-11t14 11v12Z" fill="#97b8a4" stroke="#739184" strokeWidth="2" />
-    <circle cy="-20" r="7.3" fill="#bad3b5" stroke="#839e8a" strokeWidth="1.5" />
-    <circle cy="-22" r="3.6" fill="#f8d488" stroke="#b29972" strokeWidth="1.4" />
-    <path d="M-16-11h32l-3 6h-26Z" fill="#c98e86" stroke="#a77b76" strokeWidth="1.75" />
-    <path d="M-10-9v3m7-3v3m7-3v3m7-3v3" stroke="#e6b9a0" strokeWidth="1.25" />
+    <path d="M-14-9v-12q0-11 14-11t14 11v12Z" fill="#189987" stroke="#49332f" strokeWidth="2" />
+    <circle cy="-20" r="7.3" fill="#70dcc1" stroke="#1d675b" strokeWidth="1.5" />
+    <circle cy="-22" r="3.6" fill="#ffde5b" stroke="#914925" strokeWidth="1.4" />
+    <path d="M-16-11h32l-3 6h-26Z" fill="#ec5141" stroke="#752d23" strokeWidth="1.75" />
+    <path d="M-10-9v3m7-3v3m7-3v3m7-3v3" stroke="#ffbf66" strokeWidth="1.25" />
   </> : <>
-    <rect x="-13" y="-42" width="26" height="32" rx="4" fill="#a77392" stroke="#8e6581" strokeWidth="1.9" />
-    <rect x="-8" y="-36" width="16" height="15" rx="2.7" fill="#e9c9a2" stroke="#8e6581" strokeWidth="1.55" />
-    <path d="M-13-11h26m-11-7v5" stroke="#805e79" strokeWidth="2.2" />
+    <rect x="-13" y="-42" width="26" height="32" rx="4" fill="#c83d47" stroke="#49332f" strokeWidth="1.9" />
+    <rect x="-8" y="-36" width="16" height="15" rx="2.7" fill="#ffcb7b" stroke="#49332f" strokeWidth="1.55" />
+    <path d="M-13-11h26m-11-7v5" stroke="#60362d" strokeWidth="2.2" />
   </>
 }
 
@@ -98,8 +100,8 @@ function Vehicle({ car, attached = true }: { car?: ToyTrainCar; attached?: boole
     <ellipse data-train-part="shadow" rx={car ? 30 : 33} ry="17" fill="#786959" opacity=".22" />
     <g data-train-part="far-wheels" opacity=".7"><Wheels coach={Boolean(car)} /></g>
     <g data-train-part="side">{car ? <CarSide car={car} /> : <EngineSide />}</g>
-    <polygon data-train-part="roof" fill={car ? CAR_PAINT[car].top : '#c393ac'} stroke={car ? CAR_PAINT[car].edge : '#9f7894'} strokeWidth="1.5" />
-    {!car && <polygon data-train-part="boiler" fill="#c5d6af" stroke="#8fa98e" strokeWidth="1.4" />}
+    <polygon data-train-part="roof" fill={car ? CAR_PAINT[car].top : '#fc8061'} stroke={car ? CAR_PAINT[car].edge : '#49332f'} strokeWidth="1.5" />
+    {!car && <polygon data-train-part="boiler" fill="#63d6b0" stroke="#49332f" strokeWidth="1.4" />}
     <g data-train-part="front">{car ? <CarEnd car={car} front /> : <EngineEnd front />}</g>
     <g data-train-part="rear">{car ? <CarEnd car={car} front={false} /> : <EngineEnd front={false} />}</g>
   </g>
@@ -218,7 +220,7 @@ export const ToyTrain = memo(function ToyTrain({ running, cars, active, fps }: {
 
   return <g className="toy-train-convoy" ref={convoy} strokeLinejoin="round" strokeLinecap="round">
     {TOY_TRAIN_CARS.map(({ id }) => <path key={id} data-train-hitch={id} data-world-part={`train-${id}`} display={cars.includes(id) ? undefined : 'none'}
-      fill="none" stroke="#876e64" strokeWidth="3" />)}
+      fill="none" stroke="#563934" strokeWidth="3" />)}
     <g data-train-exhaust>
       <circle className="toy-steam" cx="0" cy="-1" r="3.6" fill="#faf0d5" />
       <circle className="toy-steam toy-steam-late" cx="0" cy="-1" r="4.2" fill="#faf0d5" />

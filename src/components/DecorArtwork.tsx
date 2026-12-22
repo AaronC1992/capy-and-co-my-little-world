@@ -3,6 +3,11 @@ import type { ReactNode } from 'react'
 import { anchorOffset, copiedPieces, copySource, itemCenter, itemScale, decorItem, EXTRA_CATALOG, isItemRemoved, itemAppearance, itemOffset } from '../game/worldDecor'
 import type { DecorBox, DecorDesign, DecorItem, DecorKind, ExtraKind, RoomDecor } from '../game/worldDecor'
 import { Petal } from './WillowFurnitureArt'
+import { CuckooClockArt } from './CuckooClockArt'
+import { DaisyMirror, HerbGarden } from './WallDecorArt'
+import { ButterGinghamCurtains } from './ButterGinghamCurtains'
+import { FireplaceSurround } from './FireplaceSurround'
+import { TealCorduroySofa } from './TealCorduroySofa'
 
 const tones = {
   blue: ['#264e68', '#d9edf3'], rose: ['#792d54', '#fee5dd'], green: ['#2a564a', '#e0ecbe'],
@@ -60,13 +65,39 @@ function transformFor(decor: RoomDecor | undefined, piece: DecorItem) {
   return scaleX === 1 && scaleY === 1 ? move : `${move} translate(${center.x} ${center.y}) scale(${scaleX} ${scaleY}) translate(${-center.x} ${-center.y})`
 }
 
+// Catalog previews and copies must always be able to reference the original
+// drawing, even when the placed source is wearing its illustrated design.
+function CatalogArt({ piece, design, children }: { piece: DecorItem; design: DecorDesign; children?: ReactNode }) {
+  // The fireplace source is just the working firebox and hearth. Keep it live
+  // in the room and reference it from either surround's preview and copies.
+  if (piece.id === 'fireplace') return <g filter={decorFilter(piece.kind, design)}>
+    <FireplaceSurround moss={design === 'moss-tile'} />
+    {children ?? <use href={`#${sourceId(piece.id)}`} />}
+  </g>
+  if (design === 'original' || design === 'alternate') {
+    if (children) return <g filter={decorFilter(piece.kind, design)}>{children}</g>
+    return <use href={`#${sourceId(piece.id)}`} filter={decorFilter(piece.kind, design)} />
+  }
+  const [x, y] = piece.box
+  return <>
+    {children && <defs>{children}</defs>}
+    <g transform={`translate(${x} ${y})`}>
+      {design === 'teal-corduroy' && <TealCorduroySofa />}
+      {design === 'butter-gingham' && <ButterGinghamCurtains />}
+      {design === 'daisy-frame' && <DaisyMirror />}
+      {design === 'bluebell-clock' && <CuckooClockArt bluebell />}
+      {design === 'herb-garden' && <HerbGarden />}
+    </g>
+  </>
+}
+
 export function DecorArt({ id, decor, children, layer = false }: { id: string; decor?: RoomDecor; children: ReactNode; layer?: boolean }) {
   const piece = decorItem(id)
   if (!piece) return children
   const appearance = itemAppearance(decor, id)
   if (isItemRemoved(decor, id)) return layer ? null : <defs><g id={sourceId(id)}>{children}</g></defs>
   return <g data-furniture={id} data-decor-design={appearance.design} transform={transformFor(decor, piece)}>
-    <g filter={decorFilter(piece.kind, appearance.design)}><g id={layer ? undefined : sourceId(id)}>{children}</g></g>
+    <CatalogArt piece={piece} design={appearance.design}><g id={layer ? undefined : sourceId(id)}>{children}</g></CatalogArt>
     {!layer && appearance.design === 'alternate' && <DesignInlay piece={piece} />}
   </g>
 }
@@ -252,11 +283,11 @@ export function AddedDecorArt({ decor, layer }: { decor?: RoomDecor; layer?: 'ru
   if (!decor) return null
   return <>
     {copiedPieces(decor).filter(piece => !layer || (piece.kind === 'rug') === (layer === 'rugs')).map(piece => {
-      const source = copySource(piece.id)!
+      const source = decorItem(copySource(piece.id)!)!
       const { design } = itemAppearance(decor, piece.id)
       return <g key={piece.id} data-furniture={piece.id} data-decor-design={design} transform={transformFor(decor, piece)}>
-        <use href={`#${sourceId(source)}`} filter={decorFilter(piece.kind, design)} />
-        {design === 'alternate' && <DesignInlay piece={decorItem(source)!} />}
+        <CatalogArt piece={source} design={design} />
+        {design === 'alternate' && <DesignInlay piece={source} />}
       </g>
     })}
     {decor.extras?.filter(({ kind }) => !layer || (kind === 'rug') === (layer === 'rugs')).map(({ id, kind, appearance }) => {
@@ -276,7 +307,7 @@ export function DecorThumbnail({ piece, design, extra, preview }: { piece: Decor
   return <svg className="decor-thumbnail" preserveAspectRatio={preview ? 'none' : undefined}
     viewBox={`${(extra ? 0 : x) - pad} ${(extra ? 0 : y) - pad} ${width + pad * 2} ${height + pad * 2}`} aria-hidden="true">
     {extra ? <ExtraArt kind={extra} design={design} /> : <>
-      <use href={`#${sourceId(piece.id)}`} filter={decorFilter(piece.kind, design)} />
+      <CatalogArt piece={piece} design={design} />
       {design === 'alternate' && <DesignInlay piece={piece} />}
     </>}
   </svg>

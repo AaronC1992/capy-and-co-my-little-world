@@ -44,12 +44,13 @@ function WallCuckooClock({ discover, decor }: { discover: Discover; decor?: Room
     return () => clearTimeout(timer)
   }, [])
 
+  const design = itemAppearance(decor, 'cuckoo-clock').design
   return <PlayTarget box={decorBox(decor, 'cuckoo-clock', [682, 33, 100, 164])} label="Tap the wall clock to hear the cuckoo" className="wall-cuckoo-clock" onTap={() => {
     cuckoo.play(1650)
     discover('clock', 'cuckoo')
   }}>
     <svg viewBox="0 0 100 164" aria-hidden="true" focusable="false">
-      <g filter={decorFilter('clock', itemAppearance(decor, 'cuckoo-clock').design)}><CuckooClockArt time={time} chime={cuckoo.beat} /></g>
+      <g filter={decorFilter('clock', design)}><CuckooClockArt time={time} chime={cuckoo.beat} bluebell={design === 'bluebell-clock'} /></g>
     </svg>
   </PlayTarget>
 }
@@ -75,7 +76,6 @@ export function LivingDiscoveries({ discover, notes, fireLit, lampsOff, curtains
       }} />)}
     {mouse.beat !== null && <PlayMoment key={mouse.beat} area={decorBox(decor, 'sofa-cushions', [970, 305, 48, 54])}
       kind="mouse-animal" motion="scurry" travel={970 + cushionsX < 360 ? 345 : -345} drop={103} />}
-    {!isItemRemoved(decor, 'cuckoo-clock') && <WallCuckooClock discover={discover} decor={decor} />}
     <MovedDecor id="gallery" decor={decor}>
     <SingleSurprise id="pictures" label="Tap the landscape painting" box={[855, 91, 112, 74]} effectBox={[872, 113, 45, 47]}
       kind="boat" motion="dash" discover={discover} />
@@ -85,7 +85,10 @@ export function LivingDiscoveries({ discover, notes, fireLit, lampsOff, curtains
     {(curtainsClosed ? [...CURTAIN_SIDES, CLOSED_CURTAINS] : CURTAIN_SIDES).map(box =>
       <PlayTarget key={box[0]} box={box} label={curtainsClosed ? 'Open the curtains' : 'Close the curtains'}
         pressed={curtainsClosed} onTap={onCurtains} className="curtain-control" />)}
-    </MovedDecor><MovedDecor id={itemAppearance(decor, 'mantel-mirror').removed ? 'fireplace' : 'mantel-mirror'} decor={decor}>
+    </MovedDecor>
+    {/* The clock face sits in front of the curtains. Later siblings win overlapping pointer hits. */}
+    {!isItemRemoved(decor, 'cuckoo-clock') && <WallCuckooClock discover={discover} decor={decor} />}
+    <MovedDecor id={itemAppearance(decor, 'mantel-mirror').removed ? 'fireplace' : 'mantel-mirror'} decor={decor}>
     {fireLit && lampsOff && <PlayTarget box={[1246, 91, 152, 111]} label="Look for the fireplace shadow" clue onTap={() => {
       setShadow(!shadow)
       shadows.play(2600)

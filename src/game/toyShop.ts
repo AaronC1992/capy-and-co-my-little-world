@@ -1,3 +1,4 @@
+import { shopLayout } from './shopLayout'
 import type { StoragePort } from './storage'
 import type { ToyTrainCar } from './toyTrain'
 
@@ -9,7 +10,8 @@ export const TOY_CAR_SHELVES = {
 } as const satisfies Record<ToyTrainCar, ToyShopBox>
 
 export function toyShopBoxStyle([x, y, width, height]: ToyShopBox) {
-  return { left: `${x / 15.2}%`, top: `${y / 7.2}%`, width: `${width / 15.2}%`, height: `${height / 7.2}%` }
+  const span = shopLayout['toy-shop'].width / 100
+  return { left: `${x / span}%`, top: `${y / 7.2}%`, width: `${width / span}%`, height: `${height / 7.2}%` }
 }
 
 const TOY_SHOP_KEY = 'capy-and-co-my-little-world:toy-shop:v1'

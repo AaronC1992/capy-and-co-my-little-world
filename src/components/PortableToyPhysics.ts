@@ -1,3 +1,4 @@
+import { itemScale } from '../game/shopLayout'
 import Matter from 'matter-js'
 import type { Spot } from '../game/model'
 import { isPortableBall, isPortableBlock } from '../game/worldItems'
@@ -10,6 +11,7 @@ const MAX_STEPS = 240
 export function animatePortableToys(stage: HTMLElement, items: Record<string, RoomItem>, impulses: Record<string, Spot>,
   onSettle: (positions: Record<string, { spot: Spot; rotation: number }>) => void) {
   const width = stage.offsetWidth
+  const originalWidth = width * itemScale(stage)
   const height = stage.offsetHeight
   if (!width || !height) return () => {}
   const ground = height * .94
@@ -18,8 +20,8 @@ export function animatePortableToys(stage: HTMLElement, items: Record<string, Ro
     const key = element.dataset.carriedKey!
     const item = items[key]
     if (!item || item.holder || (!isPortableBall(item) && !isPortableBlock(item))) return []
-    const w = Math.max(14, item.width * width * .84)
-    const h = Math.max(12, item.width * width / item.ratio * .82)
+    const w = Math.max(14, item.width * originalWidth * .84)
+    const h = Math.max(12, item.width * originalWidth / item.ratio * .82)
     const x = Math.max(w / 2, Math.min(width - w / 2, item.spot.x * width))
     const y = Math.min(ground - h / 2, item.spot.y * height)
     const body = isPortableBall(item)

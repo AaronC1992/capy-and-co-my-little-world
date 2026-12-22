@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { changeOutside, firefliesOutside, isWeatherClock, newWeatherClock, outsideAt, outsidePrecipitation, pauseWeather } from './weather'
+import { changeOutside, firefliesOutside, isWeatherClock, newWeatherClock, outsideAt, outsidePrecipitation, pauseWeather, startDayPhase } from './weather'
 
 describe('the shared outside clock', () => {
   const start = 1_790_000_000_000
+
+  it('sets both homes to the same map time and continues the cycle without resetting the forecast', () => {
+    const capy = newWeatherClock(start)
+    const willow = changeOutside(newWeatherClock(start, true), 'weather', start)
+    const now = start + 10_000
+    for (const clock of [capy, willow]) {
+      const { weather, season } = outsideAt(clock, now)
+      const night = startDayPhase(clock, 'night', now)
+      expect(outsideAt(night, now)).toMatchObject({ phase: 'night', weather, season })
+      expect(outsideAt(night, now + 255_000).phase).toBe('morning')
+      const morning = startDayPhase(night, 'morning', now + 15_000)
+      expect(outsideAt(morning, now + 15_000)).toMatchObject({ phase: 'morning', weather, season })
+      expect(outsideAt(morning, now + 135_000).phase).toBe('day')
+    }
+  })
 
   it('completes a fifteen-minute day independently of the ten-minute forecast', () => {
     const clock = newWeatherClock(start)

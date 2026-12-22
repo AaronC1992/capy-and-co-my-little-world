@@ -15,7 +15,7 @@ import { HeldWaterStream, waterDragPoint } from './components/YardWateringCan'
 import { backyardState, nearbyWaterTarget, startFlowerAges, updateBackyard, vaseTarget, waterTargetSpot, WATERING_TIME, yardVases, YARD_LIMIT } from './game/backyard'
 import type { BackyardAction, WaterTarget, YardPaw, YardWatering } from './game/backyard'
 import { wateredGardenSlots } from './game/garden'
-import { changeOutside, fairOutside, firefliesOutside, newWeatherClock, outsideAt, outsidePrecipitation, pauseWeather } from './game/weather'
+import { changeOutside, fairOutside, firefliesOutside, newWeatherClock, outsideAt, outsidePrecipitation, pauseWeather, startDayPhase } from './game/weather'
 import type { WeatherControl } from './game/weather'
 import { BAKE_TIME, EMPTY_KITCHEN, isSmoothie, migrateKitchen, takeServingPiece } from './game/kitchen'
 import type { PrepAction, PreparedServing } from './game/kitchen'
@@ -24,7 +24,7 @@ import { collectMagnet, placeMagnet } from './game/fridgeMagnets'
 import { danceAssignments, newDanceSeed } from './game/dances'
 import { addPhoto, freshWillowHouse, loadGame, SAVE_VERSION, saveGame } from './game/storage'
 import type { StoragePort } from './game/storage'
-import { isCharacterAvailable, loadPets, PetRoster } from './components/PetRoster'
+import { isCharacterAvailable, loadPets, PetRoster, rememberPets } from './components/PetRoster'
 import { SalonAudio } from './game/audio'
 import type { Sound } from './game/audio'
 import { RADIO_SONGS } from './game/radio'
@@ -40,7 +40,8 @@ import { WardrobeDoors } from './components/BedroomRoom'
 import { ShowerHandle, ShowerWater } from './components/BathroomRoom'
 import { Modal } from './components/Modal'
 import { Settings } from './components/Settings'
-import { CharacterRoster } from './components/CharacterRoster'
+import { CharacterRoster, CharacterSelectButton } from './components/CharacterRoster'
+import { WorldControlArt } from './components/WorldControlArt'
 import { RoomResidents } from './components/RoomResidents'
 import type { Dances, Holdings, Hugs, PondSwimmers, ResidentPicture, ResidentSurface, Servings } from './components/RoomResidents'
 import { BathSupplies, RoomPlushies, SprayCans } from './components/ShelfItems'
@@ -83,13 +84,13 @@ import { usePwa } from './components/usePwa'
 import { useFlowerClock } from './components/useFlowerClock'
 import { WorldStreet } from './components/WorldBlock'
 import { WorldGlobe } from './components/WorldGlobe'
-import { LittleLibrary, PondGarden } from './components/WorldPlaces'
 import { CapyStreetShop } from './components/CapyStreetShop'
 import { Bakery } from './components/Bakery'
 import { WillowCottagePlay } from './components/WillowCottage'
 import { CAPY_STREET, GLOBE_PLAYABLE_TOWNS, GLOBE_TEST_TOWNS, isCapyShop } from './game/globe'
 import type { CapyShopId, Place } from './game/globe'
 import { STREET_STOPS, streetParking } from './game/street'
+import type { Heading } from './game/drive'
 import { DecorateRoom } from './components/DecorateRoom'
 import { clearHomeDecor, GARDEN_DECOR, grantDecorItems, isDecoratableRoom, isItemRemoved, anchorOffset, loadDecorInventory, loadWorldDecor, ORIGINAL_DECOR, saveRoomDecor, WILLOW_HOME_ID, WORLD_HOME_ID, writeWorldDecor } from './game/worldDecor'
 import type { DecoratableRoom, RoomDecor, WorldDecor } from './game/worldDecor'
@@ -100,6 +101,8 @@ import { WorldItemTransfer } from './components/WorldItems'
 import { WILLOW_PLAY_START, WILLOW_ROOMS } from './game/willow'
 
 const Gallery = lazy(() => import('./components/Gallery').then((module) => ({ default: module.Gallery })))
+const LittleLibrary = lazy(() => import('./components/WorldPlaces').then(module => ({ default: module.LittleLibrary })))
+const PondGarden = lazy(() => import('./components/WorldPlaces').then(module => ({ default: module.PondGarden })))
 const ToyShop = lazy(() => import('./components/ToyShop').then((module) => ({ default: module.ToyShop })))
 const PhotoBooth = lazy(() => import('./components/PhotoBooth').then((module) => ({ default: module.PhotoBooth })))
 const PlayGuide = lazy(() => import('./components/PlayGuide'))
@@ -114,15 +117,15 @@ const WILLOW_LABELS = {
   salon: ROOM_LABELS.salon,
 }
 
-function prepareHouse(saved: HomeState) {
+function prepareHouse(saved: HomeState, inside = false) {
   const now = Date.now()
   const backyard = saved.backyard || saved.backyardFlowers?.length
     ? startFlowerAges(backyardState(saved.backyard, saved.backyardFlowers), saved.backyard?.playTime ?? 0) : undefined
-  return { ...saved, ...(backyard && { backyard }), weatherClock: pauseWeather(clockFor(saved, now), saved.room === 'backyard', now) }
+  return { ...saved, ...(backyard && { backyard }), weatherClock: pauseWeather(clockFor(saved, now), inside && saved.room === 'backyard', now) }
 }
 const MEAL_TIME = 2300
 const SMOOTHIE_SHIVER_TIME = 1050
-const MODAL_TITLES = { menu: 'Game menu', roster: 'Character House Roster', wardrobe: 'Bedroom wardrobe', dresser: 'Bedroom dresser', spray: 'Choose a spray color', makeup: 'Pick your makeup.', nails: 'Paint those paws.', blush: 'Brush on some blush.', updos: 'Hair up, hair down.', gallery: 'A gallery of good hair days.', help: 'How to play', booth: 'Say capy!', settings: 'Make yourself comfortable.' }
+const MODAL_TITLES = { menu: 'Game menu', roster: 'Friends', wardrobe: 'Bedroom wardrobe', dresser: 'Bedroom dresser', spray: 'Choose a spray color', makeup: 'Pick your makeup.', nails: 'Paint those paws.', blush: 'Brush on some blush.', updos: 'Hair up, hair down.', gallery: 'A gallery of good hair days.', help: 'How to play', booth: 'Say capy!', settings: 'Make yourself comfortable.' }
 
 const browserStorage: StoragePort = {
   getItem: (key) => localStorage.getItem(key),
@@ -170,11 +173,13 @@ function useOutdoorLoop(audio: SalonAudio, loop: OutdoorLoop | null, volume: num
 
 export default function App({ initialView = 'globe' }: { initialView?: 'globe' | 'interior' }) {
   const [view, setView] = useState<'globe' | 'street' | 'interior' | 'little-library' | 'pond-garden' | CapyShopId>(initialView)
+  const [owlRoom, setOwlRoom] = useState(false)
   const [inBakeryPantry, setInBakeryPantry] = useState(false)
   const [pets, setPets] = useState(() => loadPets(browserStorage))
+  useEffect(() => rememberPets(browserStorage, pets), [pets])
   const canSelect = (id: CharacterId) => isCharacterAvailable(id, pets)
   const [townId, setTownId] = useState(CAPY_STREET.id)
-  const [journey, setJourney] = useState<{ parking: number; traveler: CharacterId } | null>(null)
+  const [journey, setJourney] = useState<{ parking: number; heading: Heading; traveler: CharacterId } | null>(null)
   const town = GLOBE_TOWNS.find(destination => destination.id === townId) ?? CAPY_STREET
   const [homeId, setHomeId] = useState<WorldHomeId>(WORLD_HOME_ID)
   const [homeMode, setHomeMode] = useState<'play' | 'decorate'>('play')
@@ -184,7 +189,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   const [inventory, setInventory] = useState(() => loadDecorInventory(browserStorage))
   const [beforeClear, setBeforeClear] = useState<{ id: WorldHomeId; decor: WorldDecor } | null>(null)
   const sceneHeading = useRef<HTMLHeadingElement>(null)
-  const focusToyShopHeading = useCallback((heading: HTMLHeadingElement | null) => {
+  const focusPlaceHeading = useCallback((heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true })
   }, [])
   useEffect(() => {
@@ -209,7 +214,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   const [photos, setPhotos] = useState(initial.data.photos)
   const [capyLocations, setCapyLocations] = useState(initial.data.locations)
   const [willowLocations, setWillowLocations] = useState(willowInitial.locations)
-  const [capyHome, setCapyHome] = useState<HomeState>(() => prepareHouse(initial.data.home))
+  const [capyHome, setCapyHome] = useState<HomeState>(() => prepareHouse(initial.data.home, initialView === 'interior'))
   const [willowHome, setWillowHome] = useState<HomeState>(() => prepareHouse(willowInitial.home))
   const inWillowHome = homeId === WILLOW_HOME_ID
   const [home, setHome] = inWillowHome ? [willowHome, setWillowHome] : [capyHome, setCapyHome]
@@ -221,6 +226,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   const hairRoom = !inWillowHome && canStyleHair(home.room)
   const playingInside = view === 'interior' && !decorating
   const itemRoom = view === 'globe' ? null : view === 'interior' ? homeRoom ? `${homeId}/${homeRoom}` : 'salon'
+    : view === 'little-library' && owlRoom ? 'little-library/owl'
     : view === 'bakery' && inBakeryPantry ? 'bakery/pantry' : view
   const resetStamp = itemRoom ? roomReset[itemRoom] ?? 0 : 0
   const [outsideNow, setOutsideNow] = useState(Date.now)
@@ -303,7 +309,6 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
     document.addEventListener('fullscreenchange', changed)
     return () => document.removeEventListener('fullscreenchange', changed)
   }, [])
-  const rosterTap = useTouchTap(() => setModal('roster'), true)
   const globeTap = useTouchTap(openGlobe)
   const streetTap = useTouchTap(() => {
     audio.stopActionSounds()
@@ -661,6 +666,11 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
 
   function openGlobe() {
     audio.stopActionSounds()
+    if (home.weatherClock?.paused) {
+      const now = Date.now()
+      setOutsideNow(now)
+      setHome(previous => ({ ...previous, weatherClock: pauseWeather(clockFor(previous, now), false, now) }))
+    }
     setModal(null)
     setJourney(null)
     setView('globe')
@@ -672,6 +682,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
       audio.stopActionSounds()
       setModal(null)
       setInBakeryPantry(false)
+      setOwlRoom(false)
       setView(building)
       return
     }
@@ -685,14 +696,14 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   }
 
   function exploreStreet() {
-    setJourney({ parking: streetParking(town.id), traveler: carryingFriend() ?? lastTraveler.current })
+    setJourney({ parking: streetParking(town.id), heading: 1, traveler: carryingFriend() ?? lastTraveler.current })
     setView('street')
   }
 
-  function arriveFromStreet(place: Place, parking: number) {
+  function arriveFromStreet(place: Place, parking: number, heading: Heading) {
     if (!journey) return
     const stop = STREET_STOPS.find(destination => destination.id === place)!
-    setJourney({ ...journey, parking })
+    setJourney({ ...journey, parking, heading })
     setTownId(stop.town)
     enterBuilding(place, journey.traveler)
   }
@@ -1312,6 +1323,18 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
     if (control === 'day-night') playSound('chime')
   }
 
+  function switchMapTime() {
+    const now = Date.now()
+    const sunrise = outside.phase === 'night'
+    const sync = (previous: HomeState) => ({
+      ...previous, weatherClock: startDayPhase(clockFor(previous, now), sunrise ? 'morning' : 'night', now),
+    })
+    setOutsideNow(now)
+    setCapyHome(sync)
+    setWillowHome(sync)
+    playNotes(sunrise ? [523, 659, 784] : [784, 659, 523], true)
+  }
+
   const roomItems = home.room === 'kitchen' ? <KitchenItems decor={roomDecor} active={state.active} kitchen={kitchen} sinkRunning={sinkRunning} onToggleSink={() => setSinkRunning(running => !running)}
     onPrepare={prepareFood} onServe={serve} onBlendRunning={setBlenderRunning} secrets={home.secretRecipes}
     magnets={home.letterMagnets ?? []} onMoveMagnet={magnet => setHome(previous => ({
@@ -1440,23 +1463,23 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   }
   return <PetRoster.Provider value={pets}><div className="game world-game" data-view={view} data-mode={decorating ? 'decorate' : 'play'} data-graphics={graphics.quality} data-low-power={graphics.fps === 30}>
     <nav className="world-hud" aria-label="World navigation">
-      {view !== 'globe' && <button className="world-button globe-return" type="button" {...globeTap}><Icon name="map" size={20} /> Map</button>}
-      {journey && view !== 'street' && <button className="world-button street-return" type="button" {...streetTap}>Back to street</button>}
+      {view !== 'globe' && <button className="world-button globe-return" type="button" {...globeTap}><WorldControlArt action="map" /><span>Map</span></button>}
+      {journey && view !== 'street' && <button className="world-button street-return" type="button" aria-label="Back to street" {...streetTap}><WorldControlArt action="street" /><span>Street</span></button>}
       <button className="world-button world-menu-button" type="button" aria-label="Game menu" aria-haspopup="dialog"
         onClick={() => setModal('menu')}><Icon name="settings" size={22} /></button>
     </nav>
     <TravelHands.Provider value={{ home: travelProps, items: worldItems, update: setWorldItems, onTraveler: id => { lastTraveler.current = id } }}>
     <main className="main-shell" ref={worldScene}>
       {(storageError || audioError) && <div className="error-banner" role="alert"><span>{storageError || audioError}</span><button className="round-button" aria-label="Dismiss message" onClick={() => { setStorageError(null); setAudioError(null) }}><Icon name="close" size={18} /></button></div>}
-      {view === 'globe' && <WorldGlobe headingRef={sceneHeading} towns={GLOBE_TOWNS} town={town}
+      {view === 'globe' && <WorldGlobe headingRef={sceneHeading} towns={GLOBE_TOWNS} town={town} phase={outside.phase} onChangeTime={switchMapTime}
         onSelect={destination => setTownId(destination.id)} onExplore={exploreStreet} onEnter={enterBuilding} />}
-      {view === 'street' && journey && <WorldStreet headingRef={sceneHeading} look={state.looks[journey.traveler]}
-        parking={journey.parking} onEnter={arriveFromStreet} onTownChange={setTownId} onHorn={() => playSound('horn')} />}
-      {view === 'little-library' && <LittleLibrary key={resetStamp} headingRef={sceneHeading} looks={state.looks} outside={outside}
-        traveler={visitor} onChime={() => playSound('chime')} />}
-      {view === 'pond-garden' && <PondGarden key={resetStamp} headingRef={sceneHeading} traveler={visitor} looks={state.looks} />}
+      {view === 'street' && journey && <WorldStreet headingRef={sceneHeading} look={state.looks[journey.traveler]} phase={outside.phase}
+        parking={journey.parking} heading={journey.heading} onEnter={arriveFromStreet} onTownChange={setTownId} onHorn={() => playSound('horn')} />}
+      {view === 'little-library' && <Suspense fallback={null}><LittleLibrary inside={owlRoom} onInside={setOwlRoom} key={resetStamp} headingRef={focusPlaceHeading} looks={state.looks} outside={outside}
+        traveler={visitor} onChime={() => playSound('chime')} /></Suspense>}
+      {view === 'pond-garden' && <Suspense fallback={null}><PondGarden onChime={() => playSound('chime')} key={resetStamp} headingRef={focusPlaceHeading} traveler={visitor} looks={state.looks} phase={outside.phase} /></Suspense>}
       {view === 'toy-shop' && <Suspense fallback={<p className="scene-caption toy-shop-loading" role="status">Opening Toy Shop…</p>}>
-        <ToyShop key={resetStamp} headingRef={focusToyShopHeading} outside={outside} storage={browserStorage}
+        <ToyShop key={resetStamp} headingRef={focusPlaceHeading} outside={outside} storage={browserStorage}
           looks={state.looks} traveler={visitor} onSound={playSound}
           active={visible && modal === null} fps={graphics.fps} onPet={discoverPet} />
       </Suspense>}
@@ -1472,10 +1495,10 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
           {homeRoom && <RoomNavigation room={homeRoom} onRoom={changeRoom} rooms={inWillowHome ? WILLOW_ROOMS : undefined} />}
           <div className="world-interior-actions">
             {decorRoom && <div className="world-modes world-home-mode" role="group" aria-label="Home mode">
-              <button className="world-button" type="button" aria-pressed={!decorating} {...playTap}>Play</button>
-              <button className="world-button" type="button" aria-pressed={decorating} {...decorateTap}>Decorate</button>
+              <button className="world-button" type="button" aria-pressed={!decorating} {...playTap}><WorldControlArt action="play" /><span>Play</span></button>
+              <button className="world-button" type="button" aria-pressed={decorating} {...decorateTap}><WorldControlArt action="decorate" /><span>Decorate</span></button>
             </div>}
-            {playingInside && <button className="world-button character-select" aria-haspopup="dialog" {...rosterTap}><Icon name="friends" size={25} />Character Select</button>}
+            {playingInside && <CharacterSelectButton onOpen={() => setModal('roster')} />}
           </div>
         </div>
         {decorating && decorRoom && roomDecor ? <DecorateRoom key={`${homeId}-${decorRoom}`} room={decorRoom} homeId={homeId} decor={roomDecor} outside={outside}

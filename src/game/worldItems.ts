@@ -1,3 +1,4 @@
+import { restoreInstalled } from './roomSecrets'
 import type { CharacterId, Spot } from './model'
 import type { StoragePort } from './storage'
 
@@ -26,6 +27,7 @@ export interface RoomItem extends WorldItemArt {
 }
 
 export interface WorldItems {
+  installed?: string[]
   items: Record<string, RoomItem>
   held: string | null
 }
@@ -40,7 +42,7 @@ export function keepItem(state: WorldItems, item: RoomItem, room: string | null,
   const key = worldItemKey(item.origin, item.item)
   const items = { ...state.items, [key]: { ...item, room, spot, holder: undefined } }
   if (!room && state.held && state.held !== key) return state
-  return { items, held: room ? state.held === key ? null : state.held : key }
+  return { ...state, items, held: room ? state.held === key ? null : state.held : key }
 }
 
 export function holdWorldItem(state: WorldItems, item: RoomItem, room: string, spot: Spot, holder: CharacterId): WorldItems {
@@ -57,12 +59,12 @@ export function returnRoomItems(state: WorldItems, room: string): WorldItems {
     if (item.origin !== room && item.room !== room) items[key] = item
     else if (item.returnSpot && !item.eaten) items[key] = { ...item, room: item.origin, spot: item.returnSpot, holder: undefined }
   }
-  return { items, held: state.held && items[state.held]?.room === null ? state.held : null }
+  return { ...state, items, held: state.held && items[state.held]?.room === null ? state.held : null }
 }
 
 export function eatWorldItem(state: WorldItems, item: RoomItem): WorldItems {
   const key = worldItemKey(item.origin, item.item)
-  return { items: { ...state.items, [key]: { ...item, eaten: true, room: item.origin } }, held: state.held === key ? null : state.held }
+  return { ...state, items: { ...state.items, [key]: { ...item, eaten: true, room: item.origin } }, held: state.held === key ? null : state.held }
 }
 
 export function returnOneItem(state: WorldItems, key: string): WorldItems {
@@ -70,7 +72,7 @@ export function returnOneItem(state: WorldItems, key: string): WorldItems {
   const item = items[key]
   if (item?.returnSpot) items[key] = { ...item, room: item.origin, spot: item.returnSpot, holder: undefined }
   else delete items[key]
-  return { items, held: state.held === key ? null : state.held }
+  return { ...state, items, held: state.held === key ? null : state.held }
 }
 
 function savedItem(value: unknown): value is RoomItem {
@@ -106,16 +108,19 @@ function restoreFoodViewport(item: RoomItem) {
 
 export function loadWorldItems(storage: StoragePort): WorldItems {
   try {
-    const data = JSON.parse(storage.getItem(SAVE_KEY) ?? 'null') as { items?: unknown; held?: unknown } | null
+    const data = JSON.parse(storage.getItem(SAVE_KEY) ?? 'null') as { items?: unknown; held?: unknown; installed?: unknown } | null
     if (!data || !data.items || typeof data.items !== 'object') return EMPTY_WORLD_ITEMS
     const items: Record<string, RoomItem> = {}
+    if (data.held === 'little-library/hideaway-quill') data.held = 'little-library/owl/hideaway-quill'
     for (const item of Object.values(data.items)) {
       if (savedItem(item)) {
+        if (item.origin === 'little-library' && item.item === 'hideaway-quill') item.origin = 'little-library/owl'
         const key = worldItemKey(item.origin, item.item)
         if (item.room !== null || data.held === key) items[key] = restoreFoodViewport(item)
       }
     }
-    return { items, held: typeof data.held === 'string' && items[data.held]?.room === null ? data.held : null }
+    const installed = restoreInstalled(data.installed)
+    return { ...(installed.length ? { installed } : {}), items, held: typeof data.held === 'string' && items[data.held]?.room === null ? data.held : null }
   } catch {
     return EMPTY_WORLD_ITEMS
   }

@@ -18,7 +18,24 @@ export const WALLPAPERS = { original: 'Original', plain: 'Plain', stripes: 'Stri
 export const FLOORS = { original: 'Original', oak: 'Honey oak', checker: 'Checker tile', cork: 'Cork', lilac: 'Lilac boards' } as const
 
 export const DECOR_DESIGNS = ['original', 'alternate'] as const
-export type DecorDesign = typeof DECOR_DESIGNS[number]
+// Keep the old 'alternate' tint intact in existing rooms. Illustrated designs
+// have their own IDs and only belong to the corresponding catalog entry.
+const wallDesigns = {
+  sofa: { original: 'Blush sofa', id: 'teal-corduroy', label: 'Teal corduroy' },
+  'living-curtains': { original: 'Sage linen', id: 'butter-gingham', label: 'Butter gingham' },
+  fireplace: { original: 'Warm stone', id: 'moss-tile', label: 'Moss tile' },
+  'mantel-mirror': { original: 'Brass mirror', id: 'daisy-frame', label: 'Daisy mirror' },
+  'cuckoo-clock': { original: 'Cottage clock', id: 'bluebell-clock', label: 'Bluebell clock' },
+  'willow-herb-shelf': { original: 'Seed jars', id: 'herb-garden', label: 'Herb garden' },
+} as const
+type WallDesign = typeof wallDesigns[keyof typeof wallDesigns]
+export type DecorDesign = typeof DECOR_DESIGNS[number] | WallDesign['id']
+
+export function wallDesign(id: string): WallDesign | undefined {
+  const source = copySource(id) ?? id
+  return Object.hasOwn(wallDesigns, source) ? wallDesigns[source as keyof typeof wallDesigns] : undefined
+}
+
 export const DECOR_TYPES = {
   seating: ['Seating', 'Berry velvet'], storage: ['Storage', 'Lagoon enamel'], bed: ['Beds', 'Rose linen'],
   table: ['Tables', 'Deep walnut'], rug: ['Rugs and mats', 'Indigo weave'], lamp: ['Lamps', 'Apricot glass'],
@@ -115,7 +132,6 @@ export const ROOM_CATALOG = {
     item('mantel-ornaments', 'Candles and vase', 'ornaments', [1293, 181, 84, 53], 'fitted', { parent: 'fireplace' }),
     item('toy-basket', 'Toy basket', 'basket', [1445, 362, 72, 55], 'floor'),
     item('living-string-lights', 'String lights', 'lights', [0, 15, 1520, 36], 'fitted'),
-    item('disco-ball', 'Disco ball', 'lights', [1066, 52, 69, 66], 'ceiling'),
     item('floor', 'Floor lamp', 'lamp', [282, 140, 88, 278], 'floor'),
     item('side-table-lamp', 'Table lamp', 'lamp', [1109, 244, 55, 79], 'fitted', { parent: 'side-table' }),
     item('cuckoo-clock', 'Cuckoo clock', 'clock', [682, 33, 100, 164], 'wall'),
@@ -217,6 +233,46 @@ export function roomCatalog(home: string, room: DecoratableRoom) {
   return (home === WILLOW_HOME_ID ? WILLOW_FURNISHINGS : ROOM_CATALOG)[room]
 }
 
+// Each tile describes artwork, never an instance. Its source still owns the
+// placement limit, attachment points and save IDs shared by the designs.
+export interface CatalogEntry {
+  key: string
+  piece: DecorItem
+  design: DecorDesign
+  label: string
+  extra?: ExtraKind
+}
+
+// These extras have a second drawing under the old 'alternate' ID. Don't
+// advertise the legacy tint filters as additional furnishings.
+const extraDrawings: Partial<Record<ExtraKind, string>> = {
+  loveseat: 'Square-back loveseat', bed: 'Diamond quilt bed', lamp: 'Bell shade lamp',
+  picture: 'Moonlit hills', plant: 'Heart-leaf plant', rug: 'Diamond rug', bunting: 'Blossom flags',
+}
+
+export function decorCatalog(home: string, room: DecoratableRoom, inventory: readonly ExtraKind[]): CatalogEntry[] {
+  const entries: CatalogEntry[] = []
+  for (const extra of inventory) {
+    const piece = EXTRA_CATALOG[extra]
+    entries.push({ key: piece.id, piece, extra, design: 'original', label: piece.label })
+    const label = extraDrawings[extra]
+    if (label) entries.push({ key: piece.id + ':alternate', piece, extra, design: 'alternate', label })
+  }
+  for (const piece of roomCatalog(home, room)) {
+    const option = wallDesign(piece.id)
+    if (!option) {
+      entries.push({ key: piece.id, piece, design: 'original', label: piece.label })
+      continue
+    }
+    const noun = piece.kind === 'curtain' ? 'curtains' : piece.kind === 'rack' ? 'shelf'
+      : piece.kind === 'seating' ? 'sofa' : piece.kind
+    const name = (label: string) => label.endsWith(noun) ? label : label + ' ' + noun
+    entries.push({ key: piece.id, piece, design: 'original', label: name(option.original) },
+      { key: piece.id + ':' + option.id, piece, design: option.id, label: name(option.label) })
+  }
+  return entries
+}
+
 export function extraDecorPiece(kind: ExtraKind, id = EXTRA_CATALOG[kind].id): DecorItem {
   return { ...EXTRA_CATALOG[kind], id }
 }
@@ -249,18 +305,22 @@ export function copiedPieces(decor: RoomDecor): DecorItem[] {
   })
 }
 
-export function decorCount(decor: RoomDecor, piece: DecorItem, kind?: ExtraKind) {
-  if (kind) return decor.extras?.filter(entry => entry.kind === kind).length ?? 0
+// The shelf shows counts by drawing. Placement always checks the shared limit.
+export function decorCount(decor: RoomDecor, piece: DecorItem, kind?: ExtraKind, design?: DecorDesign) {
+  if (kind) return decor.extras?.filter(entry => entry.kind === kind && (!design || entry.appearance.design === design)).length ?? 0
   const source = copySource(piece.id) ?? piece.id
-  return Number(!isItemRemoved(decor, source)) + Object.keys(decor.items ?? {}).filter(id => copySource(id) === source).length
+  if (!decorItem(source)) return 0
+  const matches = (id: string) => !design || itemAppearance(decor, id).design === design
+  return Number(!isItemRemoved(decor, source) && matches(source))
+    + Object.keys(decor.items ?? {}).filter(id => copySource(id) === source && matches(id)).length
 }
 
-export function addDecorCopy(decor: RoomDecor, source: DecorItem, position: { x: number; y: number }) {
+export function addDecorCopy(decor: RoomDecor, source: DecorItem, position: { x: number; y: number },
+  design = itemAppearance(decor, source.id).design) {
   if (!decorItem(source.id) || decorCount(decor, source) >= MAX_PER_ITEM) return null
   let serial = 1
   while (decor.items?.[`copy-${source.id}-${serial}`]) serial++
   const id = `copy-${source.id}-${serial}`
-  const { design } = itemAppearance(decor, source.id)
   const piece = { ...source, id, parent: undefined }
   return { id, decor: editDecorItem(decor, piece, { ...position, design, ...sizeFields(itemScale(decor, source.id), itemScale(decor, source.id, 'y')) }) }
 }
@@ -330,6 +390,8 @@ export function clampItem(piece: DecorItem, { x, y }: { x: number; y: number }) 
 
 export function editDecorItem(decor: RoomDecor, piece: DecorItem, changes: Partial<ItemAppearance>) {
   const extra = decor.extras?.find(entry => entry.id === piece.id)
+  // Play-only effects (including old disco-ball slots) have no editable source.
+  if (!extra && !decorItem(copySource(piece.id) ?? piece.id)) return decor
   const appearance = { ...(extra?.appearance ?? itemAppearance(decor, piece.id)), ...changes }
   const next = { ...appearance, ...clampItem(piece, appearance) }
   if (next.scale !== undefined) next.scale = validScale(next.scale)
@@ -344,8 +406,9 @@ export function editDecorItem(decor: RoomDecor, piece: DecorItem, changes: Parti
   return { ...decor, items: { ...decor.items, [piece.id]: next } }
 }
 
-export function placeDecorItem(decor: RoomDecor, piece: DecorItem, position: { x: number; y: number }) {
-  return editDecorItem(decor, piece, { x: position.x, y: position.y, removed: undefined,
+export function placeDecorItem(decor: RoomDecor, piece: DecorItem, position: { x: number; y: number },
+  design = itemAppearance(decor, piece.id).design) {
+  return editDecorItem(decor, piece, { x: position.x, y: position.y, design, removed: undefined,
     ...(piece.parent && { detached: true, ...sizeFields(itemScale(decor, piece.id), itemScale(decor, piece.id, 'y')) }) })
 }
 
@@ -464,7 +527,9 @@ function recoverItem(piece: DecorItem, value: unknown): ItemAppearance {
   const data = record(value)
   const x = typeof data.x === 'number' && Number.isFinite(data.x) ? data.x : 0
   const y = typeof data.y === 'number' && Number.isFinite(data.y) ? data.y : 0
-  return { ...clampItem(piece, { x, y }), design: data.design === 'alternate' ? 'alternate' : 'original',
+  const illustrated = wallDesign(piece.id)
+  const design = illustrated && data.design === illustrated.id ? illustrated.id : data.design === 'alternate' ? 'alternate' : 'original'
+  return { ...clampItem(piece, { x, y }), design,
     ...(data.scale !== undefined && { scale: validScale(data.scale) }),
     ...(typeof data.scaleY === 'number' && Number.isFinite(data.scaleY) && { scaleY: validScale(data.scaleY) }),
     ...(data.removed === true && { removed: true as const }),

@@ -1,0 +1,151 @@
+/* Keep the time control fixed in the sky while the player spins the world. */
+.map-orb {
+  position: absolute;
+  z-index: 2;
+  left: 80%;
+  top: max(11.7%, calc(env(safe-area-inset-top) + 35px));
+  width: clamp(62px, min(10vw, 16dvh), 140px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.map-orb:focus-visible { outline: 4px solid #fff9cd; outline-offset: 5px; box-shadow: 0 0 0 11px #48608d; }
+.map-orb::before {
+  content: "";
+  position: absolute;
+  inset: -39%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #fff8ad 21%, #fff4af75 55%, transparent);
+}
+.map-orb > span, .map-orb svg, .sky-sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.map-orb svg { overflow: visible; }
+.map-orb > span { transition: scale .15s; }
+.map-orb:active > span { scale: .87; }
+.map-sun, .map-moon, .map-rays { transform-origin: center; }
+.map-moon, .capy-globe[data-phase="night"] .map-sun { opacity: 0; }
+.capy-globe[data-phase="night"] .map-moon { opacity: 1; }
+.capy-globe[data-phase="night"] .map-orb::before { background: radial-gradient(closest-side, #feefb9a6 19%, #bdbdff57 50%, transparent); }
+@media (max-width: 650px) {
+  .map-orb { left: 82%; top: max(15%, 94px); }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .map-orb { left: 74%; top: 18%; width: 78px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .map-orb { left: 79%; top: 12%; width: 54px; }
+}
+
+.globe-sky::before, .map-stars, .globe-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.globe-sky::before { background: linear-gradient(#efa5a0, #ffdbac 34%, #fff1d6); }
+.map-stars {
+  background:
+    radial-gradient(ellipse at 80% 11%, #aaa4ff42, transparent 29%),
+    linear-gradient(#202851, #58599c 20%, #cb98b4 47%, #ffd0ad);
+}
+.capy-globe:is([data-phase="night"],[data-phase="dusk"]) .globe-sky::before,
+.capy-globe[data-phase="night"] .map-stars { opacity: 1; }
+.map-stars i, .sky-sparks i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbce;
+  box-shadow: 0 0 7px #ffe291cc;
+}
+.map-stars i:nth-child(4n+1), .sky-sparks i {
+  clip-path: polygon(50% 0%, 62% 36%, 100% 50%, 62% 63%, 50% 100%, 37% 63%, 0 50%, 37% 36%);
+}
+.sky-sparks i {
+  width: 16%;
+  left: 42%;
+  top: 42%;
+  opacity: 0;
+  rotate: var(--ray);
+}
+.sky-sparks i:nth-child(odd) { background: #fff; width: 12%; }
+.capy-globe[data-phase="night"] .globe-sky-cloud { opacity: .16; }
+.globe-ground {
+  clip-path: var(--crown);
+  --hilltop: #d1eac0;
+  --meadow: #acd88f;
+  --riverbank: #78bd92;
+  --river: #56bbca;
+  --path-sand: #f8d7a5;
+}
+/* Keep the paths and water distinct under the evening tint on the scenery. */
+.capy-globe[data-phase="night"] .globe-ground {
+  --hilltop: #779e9e;
+  --meadow: #548b82;
+  --riverbank: #376f73;
+  --river: #3f92b3;
+  --path-sand: #dfb599;
+}
+.globe-ground::after { background: linear-gradient(#48396c70 18%, #26255666 65%, #17245373); }
+.capy-globe[data-phase="dusk"] .globe-ground::after { opacity: .26; }
+.capy-globe[data-phase="night"] .globe-ground::after { opacity: 1; }
+.capy-globe[data-phase="night"] .globe-sunlight { opacity: 0; }
+.capy-globe[data-phase="night"] .globe-building-art::before {
+  background: radial-gradient(ellipse closest-side, #ffe8a6a6, #ffad4852 53%, transparent);
+}
+.village-night-lights { opacity: 0; }
+.capy-globe[data-phase="night"] .village-night-lights { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .map-stars, .globe-sky-cloud, .globe-ground::after, .globe-sunlight, .village-night-lights { transition: opacity .88s ease-in-out; }
+  .globe-ground stop { transition: stop-color .88s ease-in-out; }
+  .globe-ground path { transition: stroke .88s ease-in-out; }
+  .globe-sky::before { transition: opacity .48s; }
+  .capy-globe[data-phase="night"] .map-stars { transition-delay: .19s; }
+  .capy-globe[data-phase="night"] .map-stars i:nth-child(4n+1) { animation: map-twinkle 3.5s ease-in-out infinite; }
+  .map-orb[data-played="true"] svg { animation: orb-set .42s ease-in both; }
+  .capy-globe[data-phase="night"] .map-orb[data-played="true"] .map-moon,
+  .capy-globe:not([data-phase="night"]) .map-orb[data-played="true"] .map-sun {
+    animation: orb-rise .84s .38s both;
+  }
+  .map-orb[data-played="false"] svg { transition: opacity .65s; }
+  .sky-sparks i { animation: sky-pop .78s .76s ease-out both; }
+  .sky-sparks i:nth-child(odd) { animation-delay: .87s; }
+  .map-orb:hover .map-rays { animation: sun-wave .75s ease-in-out; }
+  .moon-sleeper { transform-origin: 73px 89px; }
+  .capy-globe[data-phase="night"] .moon-sleeper { animation: moon-nap 3.7s ease-in-out infinite; }
+  @keyframes orb-set {
+    0% { opacity: 1; transform: none; }
+    37% { opacity: 1; transform: translateY(-10%) rotate(-10deg) scale(1.07,.96); }
+    100% { opacity: 0; transform: translate(-32%,55%) rotate(-38deg) scale(.16); }
+  }
+  @keyframes orb-rise {
+    0% { opacity: 0; transform: translate(39%,50%) scale(.2) rotate(34deg); }
+    46% { opacity: 1; transform: translateY(-9%) scale(1.05,1.13) rotate(-9deg); }
+    68% { opacity: 1; transform: translateY(4%) scale(1.08,.91) rotate(4deg); }
+    84% { opacity: 1; transform: translateY(-2%) scale(.98,1.03); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes sky-pop {
+    0% { opacity: 0; transform: translateY(-220%) scale(.4); }
+    28% { opacity: 1; transform: translateY(-385%) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-596%) scale(.2); }
+  }
+  @keyframes map-twinkle { 50% { opacity: .4; scale: .68; } }
+  @keyframes sun-wave { 35% { rotate: 12deg; } 70% { rotate: -5deg; } }
+  @keyframes moon-nap { 50% { transform: translateY(1px) rotate(-3deg) scale(1.015,.96); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-orb > span { transition: none; }
+  .map-orb:active > span { scale: 1; }
+}

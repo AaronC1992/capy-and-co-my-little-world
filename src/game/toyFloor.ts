@@ -1,8 +1,9 @@
+import { shopLayout } from './shopLayout'
 import Matter from 'matter-js'
 import type { Spot } from './model'
 
 const { Bodies, Body, Composite, Engine, Sleeping } = Matter
-export const TOY_FLOOR = { width: 1520, height: 720, ground: 680, left: 30, right: 1490 }
+export const TOY_FLOOR = { ...shopLayout['toy-shop'], ground: 680, left: 30, right: shopLayout['toy-shop'].width - 30 }
 export const TOY_STEP = 1000 / 60
 export const BALL_RADIUS = 27
 export const TOP_RADIUS = 25

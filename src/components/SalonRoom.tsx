@@ -15,7 +15,7 @@ import { LivingItemsPreview } from './LivingItems'
 import { BlenderArt } from './KitchenServing'
 
 export function SalonRoom({ room = 'living-room', outside = SPRING_MORNING, decor, preview = false }: { room?: RoomId; outside?: OutsideConditions; decor?: RoomDecor; preview?: boolean }) {
-  return <svg className="salon-room" data-room={room} data-season={outside.season} data-phase={outside.phase} data-weather={outside.weather} viewBox="0 0 1520 520" aria-hidden="true">
+  return <svg className="salon-room" data-room={room} data-season={outside.season} data-phase={outside.phase} data-weather={outside.weather} viewBox={room === 'salon' ? '0 0 1900 520' : '0 0 1520 520'} aria-hidden="true">
     {isDecoratableRoom(room) && <DecorFilters />}
     {room === 'salon' ? <StylingSalon outside={outside} />
       : room === 'backyard' ? <BackyardRoom outside={outside} /> : room === 'kitchen' ? <KitchenRoom outside={outside} decor={decor} />

@@ -1,3 +1,4 @@
+import { TreasureArt } from './TreasureArt'
 ﻿import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import type { Sound } from '../game/audio'
@@ -11,10 +12,10 @@ import type { OutsideConditions } from '../game/weather'
 import { isFoodItem } from '../game/worldItems'
 import { BakeryMark, BakeryShopArt, PantryArt, SymbolArt, TreatArt, TREATS } from './BakeryArt'
 import type { Mark, Treat } from './BakeryArt'
-import { CharacterRoster } from './CharacterRoster'
+import { CharacterRoster, CharacterSelectButton } from './CharacterRoster'
 import { ROOM_LABELS } from './HouseholdHome'
-import { Icon } from './Icon'
 import { Modal } from './Modal'
+import { ShopStage } from './ShopStage'
 import { RoomResidents } from './RoomResidents'
 import { useTouchTap } from './useTouchTap'
 import type { WorldItemOffer } from './WorldItems'
@@ -34,16 +35,16 @@ const COUNTER: readonly Treat[] = ['roll', 'strawberry', 'pie', 'cloud']
 const PANTRY_TREATS: readonly Treat[] = ['cloud', 'honey', 'paw', 'marshmallow']
 
 function position([x, y, width, height]: Box) {
-  return { left: (x / 15.2) + '%', top: (y / 7.2) + '%', width: (width / 15.2) + '%', height: (height / 7.2) + '%' }
+  return { left: `calc(${x * 100}% / var(--shop-width))`, top: (y / 7.2) + '%', width: `calc(${width * 100}% / var(--shop-width))`, height: (height / 7.2) + '%' }
 }
 
-function Prop({ box, label, item, target, grab, doll, pressed, className = '', activate, children }: {
-  box: Box; label: string; item?: string; target?: string; grab?: boolean; doll?: boolean; pressed?: boolean; className?: string
+function Prop({ box, label, item, target, grab, doll, food, pressed, className = '', activate, children }: {
+  box: Box; label: string; item?: string; target?: string; grab?: boolean; doll?: boolean; food?: boolean; pressed?: boolean; className?: string
   activate: () => void; children: ReactNode
 }) {
   const tap = useTouchTap(activate, true)
   return <button type="button" className={'bakery-prop ' + className} style={position(box)} aria-label={label} aria-pressed={pressed}
-    data-world-item={item} data-world-drop={target} data-world-grab={grab || doll || undefined} data-world-doll={doll || undefined}
+    data-world-item={item} data-world-drop={target} data-world-grab={grab || doll || undefined} data-world-food={food || undefined} data-world-doll={doll || undefined}
     {...tap}>{children}</button>
 }
 
@@ -76,11 +77,10 @@ function WindingKey() {
   </svg>
 }
 
-function Keepsake({ kind }: { kind: 'clockwork' | 'mouse' }) {
+function ClockworkDoll() {
   return <svg viewBox="-49 -51 98 102" aria-hidden="true" className="bakery-keepsake-pop"
     stroke="#876758" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
     <ellipse cy="42" rx="32" ry="6" fill="#514954" opacity=".2" stroke="none" />
-    {kind === 'clockwork' && <>
       <path d="M-27 34Q-32-9 0-10t27 44q-21 17-54 0Z" fill="#cc946d" />
       <path d="M-28 30q21 10 56 0v9q-28 10-56 0Z" fill="#849b86" />
       <circle cx="-22" cy="-30" r="10" fill="#be8a68" /><circle cx="20" cy="-29" r="10" fill="#be8a68" />
@@ -89,16 +89,6 @@ function Keepsake({ kind }: { kind: 'clockwork' | 'mouse' }) {
       <path d="M-15-21h.1m24-1h.1m8 8h6m-3 1v5" strokeWidth="3" />
       <path d="M-29 11q25 9 55-2l-2 8q-28 10-51 3Z" fill="#99b5a0" />
       <circle cx="6" cy="28" r="4" fill="#f3d194" />
-    </>}
-    {kind === 'mouse' && <>
-      <path d="M20 26q28-17 24 2-3 11-14 9" fill="none" stroke="#a98a9c" strokeWidth="4" />
-      <ellipse cy="20" rx="24" ry="22" fill="#ab9bb5" />
-      <circle cx="-22" cy="-23" r="17" fill="#bdaac2" /><circle cx="22" cy="-23" r="17" fill="#bdaac2" />
-      <circle cx="-22" cy="-23" r="10" fill="#ecc1c3" stroke="none" /><circle cx="22" cy="-23" r="10" fill="#ecc1c3" stroke="none" />
-      <path d="M-27-7q2-23 27-23T27-7Q25 7 0 14-25 7-27-7Z" fill="#ccbacd" />
-      <path d="M-10-7h.1m20 0h.1m-14 11h8l-4 4Z" fill="#d59cae" strokeWidth="3" />
-      <path d="M-13 20 0 24l13-4-3 12-10-4-10 4Z" fill="#cfbe86" />
-    </>}
   </svg>
 }
 
@@ -118,7 +108,6 @@ export function Bakery({ headingRef, outside, looks, traveler, pantry, onPantry,
   const [selected, setSelected] = useState<CharacterId | null>(traveler)
   const [positions, setPositions] = useState<Partial<Record<CharacterId, Spot>>>({ glimmer: { x: .83, y: .53 }, [traveler]: ARRIVALS[0] })
   const [roster, setRoster] = useState(false)
-  const rosterTap = useTouchTap(() => setRoster(true), true)
 
   const unlocked = finds.includes('pantry')
   const nursery = finds.includes('nursery')
@@ -164,7 +153,7 @@ export function Bakery({ headingRef, outside, looks, traveler, pantry, onPantry,
   }
 
   useEffect(() => {
-    if (!nursery && dials.every((mark, dial) => mark === HATCH_MARKS[dial])) reveal('nursery', 'A drawer opens. A little mouse was tucked inside.')
+    if (!nursery && dials.every((mark, dial) => mark === HATCH_MARKS[dial])) reveal('nursery', 'A drawer opens with a cup of cinnamon cocoa.')
   }, [dials, nursery])
 
   function turnDial(index: number) {
@@ -177,13 +166,13 @@ export function Bakery({ headingRef, outside, looks, traveler, pantry, onPantry,
   }
 
   return <section className="world-visit bakery" data-shop="bakery" data-pantry={pantry} aria-labelledby="visit-title">
-    <div className="bakery-stage room-view" ref={stage}>
+    <ShopStage shop={pantry ? 'pantry' : 'bakery'} stageRef={stage}>
       {!pantry ? <>
         <BakeryShopArt outside={outside} unlocked={unlocked} />
         {SHELVES.flatMap((row, y) => row.map((kind, x) => <Food key={y * 8 + x} kind={kind}
           box={[86 + x % 4 * 99 + (x > 3 ? 481 : 0), 205 + y * 100, 87, 77]}
           id={y < 2 && x < 3 ? 'display-pastry-' + (y * 3 + x) : 'shelf-' + y + '-' + x} />))}
-        {COUNTER.map((kind, index) => <Food key={kind} kind={kind} id={'counter-' + kind} box={[627 + index * 77, 475, 78, 70]} />)}
+        {COUNTER.map((kind, index) => <Food key={kind} kind={kind} id={'counter-' + kind} box={[1627 + index * 77, 475, 78, 70]} />)}
         <Prop box={[1165, 61, 199, 77]} label={clue ? 'Clue: clover, pear, moon' : 'Turn the picture plaque'} className="bakery-plaque"
           pressed={clue} activate={() => { setClue(!clue); onSound('pop') }}><CodePlaque revealed={clue} /></Prop>
         {!unlocked && <div className="bakery-panel" style={position([1006, 225, 78, 222])} aria-label="Wall code panel" role="group">
@@ -216,7 +205,7 @@ export function Bakery({ headingRef, outside, looks, traveler, pantry, onPantry,
           </svg>
         </Prop>
         {hasDoll && <Prop box={[185, 294, 88, 98]} label="Peach, the clockwork capy doll" item="pantry-clockwork-doll" doll
-          activate={() => {}}><Keepsake kind="clockwork" /></Prop>}
+          activate={() => {}}><ClockworkDoll /></Prop>}
         <Prop box={[800, 162, 66, 75]} label={dark ? 'Turn the pantry lantern on' : 'Turn the pantry lantern off'} pressed={dark}
           className="bakery-lantern-control" activate={() => {
             setDark(!dark)
@@ -244,16 +233,14 @@ export function Bakery({ headingRef, outside, looks, traveler, pantry, onPantry,
           label={(index ? 'Right' : 'Left') + ' hatch dial: ' + mark} className="bakery-dial" activate={() => turnDial(index)}>
           <SymbolArt mark={mark} />
         </Prop>)}
-        {nursery && <Prop box={[736, 348, 99, 104]} label="Moss, the mouse plush" item="pantry-mouse-plush" doll
-          activate={() => {}}><Keepsake kind="mouse" /></Prop>}
+        {nursery && <Prop box={[736, 348, 99, 104]} label="Cinnamon cocoa" item="pantry-cocoa" food grab
+          activate={() => {}}><TreasureArt kind="tea" /></Prop>}
       </>}
       <RoomResidents active={selected} residents={guests} looks={looks} positions={positions} movable={!roster}
         onSelect={setSelected} onMove={moveFriend} />
-    </div>
+    </ShopStage>
     <h1 className="shop-title" id="visit-title" ref={headingRef} tabIndex={-1}>{pantry ? 'Hidden Pantry' : 'Bakery'}</h1>
-    <button type="button" className="world-button character-select bakery-roster" aria-haspopup="dialog" {...rosterTap}>
-      <Icon name="friends" size={22} /> <span>Character Select</span>
-    </button>
+    <CharacterSelectButton onOpen={() => setRoster(true)} />
     {pantry && <PantryBack activate={() => onPantry(false)} />}
     <p className="scene-caption shop-caption" role="status">{message || (!pantry ? 'Drag a treat to a friend to share it.' : '')}</p>
     {roster && <Modal title="Bakery friends" onClose={() => setRoster(false)}>

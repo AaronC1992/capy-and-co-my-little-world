@@ -1,3 +1,5 @@
+import { itemScale } from '../game/shopLayout'
+import { roomViewOf, trackRoomEdge } from './RoomView'
 import { lazy, Suspense, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,13 +11,15 @@ import type { RoomItem } from '../game/worldItems'
 import { captureWorldItem } from './WorldItemArt'
 import { TravelHands } from './TravelHands'
 import { Modal } from './Modal'
-import { BuildingSurprises } from './BuildingSurprises'
+import { SalonPlay } from './WorkshopPlay'
+import { canInstall, install, locks } from '../game/roomSecrets'
 import { useTouchTap } from './useTouchTap'
 import './world-items.css'
 
 const SOURCES = '[data-world-item], [data-furniture], [data-floor-toy], [data-loose-car], [data-vehicle], button[data-item]:not(.decor-piece), .shop-item'
 const STAGES = '.toy-shop-floor, .bakery-stage, .workshop-stage, .room-stage, .street-panorama'
 const PLAY_SOURCES = '[data-world-grab], [data-carried-key]'
+const BuildingSurprises = lazy(() => import('./BuildingSurprises'))
 const PortableToyPlay = lazy(() => import('./PortableToyPlay'))
 const canGrabInPlay = (item: RoomItem) => item.grab || item.doll || item.holder || isFoodItem(item)
 const TOY_SOUNDS = { teddy: 'giggle', duck: 'quack', robot: 'chime', rocket: 'boing', plane: 'shake', jack: 'boing' } as const
@@ -57,6 +61,8 @@ interface Dragged {
   pointer: number
   item: RoomItem
   start: Spot
+  client: Spot
+  stopPan?: () => void
 }
 
 export interface WorldItemOffer { item: RoomItem; accepted?: boolean }
@@ -152,6 +158,7 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
     const root = scene.current
     return () => {
       const gesture = drag.current
+      gesture?.stopPan?.()
       drag.current = null
       if (gesture && root?.hasPointerCapture(gesture.pointer)) root.releasePointerCapture(gesture.pointer)
       setPreview(null)
@@ -207,6 +214,14 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
 
   function offerItem(item: RoomItem, target: Element) {
     if (!stage || !room || !stage.contains(target)) return false
+    const slot = target.closest<HTMLElement>('[data-secret-slot]')?.dataset.secretSlot
+    if (slot) {
+      if (canInstall(room, slot, item)) {
+        setState(previous => install(previous, room, slot, item))
+        playSound('chime')
+      } else playSound('shake')
+      return true
+    }
     const receiver = target.closest('[data-world-drop]')
     const resident = target.closest<HTMLElement>('[data-resident]')
     if (receiver) {
@@ -296,6 +311,9 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
     const root = scene.current
     if (!root || !room || !stage || !playing || paused) return
     root.toggleAttribute('data-item-mode', moving)
+    const view = stage.dataset.shopWidth ? roomViewOf(stage) : null
+    // On a wide shop floor a held item is placed by a tap, never by the start of a swipe.
+    let placement: { pointer: number; x: number; y: number; scroll: number } | undefined
     function start(event: PointerEvent) {
       if (!event.isPrimary || event.button !== 0 || drag.current || !(event.target instanceof Element)
         || event.target.closest('.world-item-controls, .modal-backdrop')) return
@@ -307,6 +325,10 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
       const source = event.target.closest(moving ? `${SOURCES}, ${PLAY_SOURCES}` : PLAY_SOURCES)
       if (!source) {
         if (held && (moving || isFoodItem(held)) && stage!.contains(event.target) && !event.target.closest('button, .room-resident')) {
+          if (view) {
+            placement = { pointer: event.pointerId, x: event.clientX, y: event.clientY, scroll: view.scrollLeft }
+            return
+          }
           setState(previous => keepItem(previous, held, room, pointAt(stage!, event.clientX, event.clientY)))
           setMessage(`Set down ${held.label}.`)
         }
@@ -318,21 +340,33 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
       stopPhysics.current?.()
       event.preventDefault()
       event.stopPropagation()
-      drag.current = { item, pointer: event.pointerId, start: { x: event.clientX, y: event.clientY } }
+      const start = { x: event.clientX, y: event.clientY }
+      drag.current = { item, pointer: event.pointerId, start, client: start }
       root!.setPointerCapture(event.pointerId)
     }
 
     function move(event: PointerEvent) {
+      if (placement?.pointer === event.pointerId && Math.hypot(event.clientX - placement.x, event.clientY - placement.y) >= 5) placement = undefined
       const gesture = drag.current
       if (!gesture || gesture.pointer !== event.pointerId) return
       if (Math.hypot(event.clientX - gesture.start.x, event.clientY - gesture.start.y) < 5) return
+      gesture.client = { x: event.clientX, y: event.clientY }
+      if (view && !gesture.stopPan) gesture.stopPan = trackRoomEdge(view, () => drag.current)
       setPreview({ item: gesture.item, point: { x: event.clientX, y: event.clientY },
-        width: Math.max(38, Math.min(250, gesture.item.width * stage!.getBoundingClientRect().width)) })
+        width: Math.max(38, Math.min(250, gesture.item.width * stage!.getBoundingClientRect().width * itemScale(stage))) })
     }
 
     function finish(event: PointerEvent, cancelled = false) {
+      if (placement?.pointer === event.pointerId) {
+        if (!cancelled && held && view?.scrollLeft === placement.scroll && Math.hypot(event.clientX - placement.x, event.clientY - placement.y) < 5) {
+          setState(previous => keepItem(previous, held, room, pointAt(stage!, event.clientX, event.clientY)))
+          setMessage(`Set down ${held.label}.`)
+        }
+        placement = undefined
+      }
       const gesture = drag.current
       if (!gesture || gesture.pointer !== event.pointerId) return
+      gesture.stopPan?.()
       drag.current = null
       setPreview(null)
       if (cancelled) return
@@ -407,13 +441,18 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
     setMessage(`Set down ${held.label}.`)
   }
 
+  const hasSecret = locks.some(lock => lock.from === room || lock.to === room)
   const here = Object.entries(state.items).filter(([, item]) => item.room === room && !item.eaten && !item.holder)
   return <>
-    {stage && room && playing && createPortal(<><BuildingSurprises key={`${room}-${resetStamp}`} room={room} storage={storage} onSound={onSound} />
+    {stage && room && playing && createPortal(<>
+      {room === 'salon' && <SalonPlay key={resetStamp} storage={storage} chime={() => onSound('chime')} pop={() => onSound('pop')} />}
+      {hasSecret && room !== 'little-library' && room !== 'pond-garden' && <Suspense fallback={null}>
+        <BuildingSurprises key={room + resetStamp} room={room} onChime={() => onSound('chime')} />
+      </Suspense>}
       <div className="world-placed-items">
       {here.map(([key, item]) => <button type="button" key={key}
         className="world-placed-item" data-carried-key={key} aria-label={item.label}
-        style={{ left: `${item.spot.x * 100}%`, top: `${item.spot.y * 100}%`, width: `${item.width * 100}%`, aspectRatio: item.ratio,
+        style={{ left: `${item.spot.x * 100}%`, top: `${item.spot.y * 100}%`, width: `${item.width * itemScale(stage) * 100}%`, aspectRatio: item.ratio,
           rotate: typeof item.rotation === 'number' ? `${item.rotation}deg` : undefined }}>
         {isToyShopToy(item) && toyPlays[key] ? <Suspense fallback={<img src={item.image} alt="" draggable={false} />}>
           <PortableToyPlay toy={item.item} plays={toyPlays[key]} />
@@ -436,7 +475,7 @@ export function WorldItemTransfer({ scene, room, paused, storage, onReset, onSou
       <span className="sr-only" role="status">{moving && !held ? 'Tap an item to carry it, or drag it to another spot.' : message}</span>
     </div>}
     {confirm && room && <Modal title="Reset this room?" onClose={() => setConfirm(false)}>
-      <p>The items from this room will come back, and borrowed items here will return to their own rooms.</p>
+      <p>Items go back to their rooms. Your friends and pets stay in Character Select.</p>
       <div className="world-menu-actions">
         <ItemControl className="world-button" activate={() => setConfirm(false)}>Keep Playing</ItemControl>
         <ItemControl className="world-button world-primary" activate={() => {

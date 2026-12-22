@@ -1,3 +1,4 @@
+import { shopLayout } from '../game/shopLayout'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Spot } from '../game/model'
@@ -33,7 +34,7 @@ export function ToyShopTrainCars({ attached, onAttach, onHint }: {
     const frame = view.getBoundingClientRect()
     if (x < frame.left || x > frame.right || y < frame.top || y > frame.bottom) return false
     const room = layer.current!.getBoundingClientRect()
-    return isToyTrainDrop((x - room.left) * 1520 / room.width, (y - room.top) * 720 / room.height)
+    return isToyTrainDrop((x - room.left) * shopLayout['toy-shop'].width / room.width, (y - room.top) * 720 / room.height)
   }
 
   function showPickup(drag: Pickup) {
@@ -84,7 +85,7 @@ export function ToyShopTrainCars({ attached, onAttach, onHint }: {
   }
 
   return <div ref={layer} className="toy-car-layer">
-    {held && <svg className="toy-rail-guide" viewBox="0 0 1520 720" preserveAspectRatio="none" data-ready={held.overRail} aria-hidden="true">
+    {held && <svg className="toy-rail-guide" viewBox={`0 0 ${shopLayout['toy-shop'].width} 720`} data-ready={held.overRail} aria-hidden="true">
       <path d={TOY_TRAIN_TRACK} fill="none" />
     </svg>}
     {TOY_TRAIN_CARS.filter(({ id }) => !attached.includes(id)).map(({ id, label }) => {

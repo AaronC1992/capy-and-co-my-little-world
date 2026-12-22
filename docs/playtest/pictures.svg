@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke-width="2.5" stroke="#663e34" stroke-linejoin="round" stroke-linecap="round" fill="none">
+  <style>svg > g { display: none } svg > g:target { display: inline }</style>
+  <defs>
+    <g id="capy">
+      <path d="M13 16C3 10 6 1 11 2q5 0 6 8M31 13c-2-14 12-15 10-5q-1 6-5 8" fill="#ac734b"/>
+      <path d="M4 28Q5 8 23 8t19 20Q45 43 23 43T4 28Z" fill="currentColor"/>
+      <path d="M8 19q3-8 14-8" stroke="#ffdd9a" stroke-width="2"/>
+      <path d="M10 29q-1-5 13-5t13 5q1 10-13 10T10 29" stroke-width="1.4" fill="#ffdda5"/>
+      <path d="M14 21v1m18-1v1m-9 9v2m-4-1q4 4 8 0"/>
+      <path d="M21 28h4" stroke-width="4"/>
+      <path d="M8 26h2m26 0h2" stroke="#ed8869" stroke-width="3"/>
+    </g>
+  </defs>
+  <g id="friends">
+    <use href="#capy" transform="translate(24 4) scale(.87)" color="#ffe097"/>
+    <use href="#capy" transform="translate(0 11) scale(1.1)" color="#dc9961"/>
+    <path d="M45 44c-4-8-16 0 0 10 16-10 4-18 0-10Z" fill="#ff8290" stroke="#90434a" stroke-width="2"/>
+  </g>
+  <g id="map">
+    <path d="m7 17 17-6 15 7 15-6 6 36-19 6-18-6-18 6Z" fill="#b9e395"/>
+    <path d="m24 12-1 35 18 6-2-35Z" fill="#ffe59e" stroke="none"/>
+    <path d="m8 35 15-7 17 10 17-8 1 9-17 7-18-9-16 6" fill="#82d7e5" stroke="#397f8b" stroke-width="1.5"/>
+    <path d="m13 45 12-5 8 4 13-12" stroke="#704334" stroke-dasharray="2 5"/>
+    <path d="M48 35S36 24 36 16a12 12 0 1 1 24 0c0 8-12 19-12 19Z" fill="#fa7775"/>
+    <circle cx="48" cy="16" r="5" fill="#fff7dc"/>
+    <path d="M12 19l6 5m-6 1 6-7" stroke="#a7483d" stroke-width="3"/>
+  </g>
+  <g id="drive">
+    <path d="M9 32 15 19q3-5 8-5h18q5 0 8 5l6 13" fill="#fca46f"/>
+    <path d="m17 31 4-11h22l4 11" fill="#bdeef4"/>
+    <path d="M10 44v7q0 7 10 4l1-10m22 0 1 10q10 3 10-4v-7" fill="#574961"/>
+    <rect x="5" y="30" width="54" height="19" rx="8" fill="#ffad63"/>
+    <path d="M7 46h50" stroke="#fff9cc" stroke-width="4"/>
+    <circle cx="15" cy="38" r="4" fill="#fff6b1"/><circle cx="49" cy="38" r="4" fill="#fff6b1"/>
+    <path d="M25 37q7 7 14 0"/>
+  </g>
+  <g id="move">
+    <path d="m4 34 19-7 19 7v18l-19 8-19-8Z" fill="#f5b16b"/>
+    <path d="m4 34 19 7 19-7-19-7Z" fill="#ffe2a3"/>
+    <path d="M23 41v19m-9-29 19 7v8" stroke="#9c5946"/>
+    <path d="M22 51q0-9 10-14V13a5 5 0 0 1 10 0v9q6-4 9 2 6-1 7 5c6 7-1 16-4 21v6H32z" fill="#fff9dd"/>
+    <path d="M42 22v6m9-4v5M19 9l4 7m-14 4 9 2m34-11 4-4" stroke-width="3"/>
+  </g>
+  <g id="hand">
+    <circle cx="16" cy="16" r="14" stroke="#fffdee" stroke-width="4" fill="#ffc03a" fill-opacity=".75"/>
+    <path d="M16 38V16a5.5 5.5 0 1 1 11 0v11q6-6 11 0 7-4 10 3 11-1 10 12c0 5-3 10-7 17H25Q13 54 6 41c-4-9 4-12 10-3Z" fill="#fff9de"/>
+    <path d="M27 27v7m11-7v7m10-4v6M25 52l28 1" stroke="#c58a5e" stroke-width="2"/>
+  </g>
+  <g id="decorate">
+    <path d="M7 28 29 9l22 19v25H7Z" fill="#ffecbc"/>
+    <path d="M4 28 29 6l24 21-5 5-19-16L9 33Z" fill="#f68879"/>
+    <path d="M15 53V36a7 7 0 1 1 14 0v17" fill="#8fd2b0"/>
+    <g transform="rotate(24 46 42)">
+      <path d="M41 28h10l-1 24q-4 14-8 0Z" fill="#e18e48"/>
+      <path d="M36 29V13h20v16Z" fill="#ffe2a2"/>
+      <path d="M36 23V12h20v10q-3 5-6 0-4-5-7 0t-7 1" fill="#dc78a2"/>
+      <rect x="35" y="28" width="22" height="7" rx="2" fill="#b4e0e2"/>
+    </g>
+  </g>
+  <g id="horn">
+    <path d="M21 28h9l17-10v31L30 39h-9Z" fill="#ffc743"/>
+    <circle cx="16" cy="34" r="12" fill="#fc8279"/>
+    <path d="M8 32q1-6 7-6" stroke="#ffe9b6"/>
+    <rect x="44" y="15" width="7" height="36" rx="3" fill="#ffde6a"/>
+    <path d="m54 17 4-5m-2 20h5m-7 16 5 5" stroke-width="4"/>
+  </g>
+  <g id="reset">
+    <path d="M12 24a22 22 0 1 1 1 18M9 12v15l15-3" stroke="#407567" stroke-width="6"/>
+    <path d="m21 34 11-10 11 10v9h-8v-7h-6v7h-8Z" fill="#ffbf71"/>
+  </g>
+  <g id="yes"><path d="m13 32 13 13 25-27" stroke="#1c7557" stroke-width="11"/></g>
+  <g id="add"><path d="M32 12v40M12 32h40" stroke="#315f53" stroke-width="10"/></g>
+  <g id="remove"><path d="M15 32h34" stroke="#a64845" stroke-width="9"/></g>
+</svg>

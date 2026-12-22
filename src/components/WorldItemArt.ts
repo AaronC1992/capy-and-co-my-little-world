@@ -1,3 +1,4 @@
+import { itemScale } from '../game/shopLayout'
 import type { WorldItemArt } from '../game/worldItems'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -8,7 +9,7 @@ export function captureWorldItem(source: Element, stage: HTMLElement): WorldItem
   const graphics = source instanceof SVGGraphicsElement ? source : source.querySelector('svg')
   if (!graphics) return null
   const bounds = graphics.getBoundingClientRect()
-  const stageWidth = stage.getBoundingClientRect().width
+  const stageWidth = stage.getBoundingClientRect().width * itemScale(stage)
   if (!bounds.width || !bounds.height || !stageWidth) return null
   const box = graphics instanceof SVGSVGElement && graphics.viewBox.baseVal.width
     ? graphics.viewBox.baseVal : graphics.getBBox()

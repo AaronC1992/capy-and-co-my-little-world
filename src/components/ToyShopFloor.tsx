@@ -7,9 +7,8 @@ import type { BallReaction } from '../game/livingBall'
 import type { CharacterId, Spot } from '../game/model'
 import { addToy, BALL_RADIUS, BLOCK_COUNT, BLOCK_SIZE, clampToy, createToyFloor, moveToy, packBlocks, placeBlock, spillBlocks, TOP_RADIUS, TOY_BOX_MOUTH, TOY_FLOOR, TOY_STEP } from '../game/toyFloor'
 import type { FloorToy } from '../game/toyFloor'
-import { BallShape } from './LivingBallArt'
 import { trackRoomEdge } from './RoomView'
-import { BlockArt, BlockBoxArt, SpinTopArt } from './ToyFloorArt'
+import { BlockArt, BlockBoxArt, SpinTopArt, ToyBallArt } from './ToyFloorArt'
 import { useTouchTap } from './useTouchTap'
 
 const { Body, Composite, Engine, Events, Query } = Matter
@@ -313,7 +312,7 @@ export function ToyShopFloor({ active, fps, friend, onPose, onSound, onMessage, 
     pickup.pointer = pointer
     event.currentTarget.setPointerCapture(event.pointerId)
     event.currentTarget.focus({ preventScroll: true })
-    pointer.stop = trackRoomEdge(view, () => grip.current === pickup && pickup.moved ? pointer : null, () => carry(pickup))
+    pointer.stop = trackRoomEdge(view, () => grip.current === pickup ? pointer : null, () => carry(pickup), () => pickup.moved)
   }
 
   function carry(pickup: Pickup) {
@@ -463,7 +462,7 @@ export function ToyShopFloor({ active, fps, friend, onPose, onSound, onMessage, 
           onBlur={() => { if (grip.current?.id === id && !grip.current.pointer) release(grip.current, true) }}>
           <rect className="toy-piece-grip" x={-half - 5} y={-half - 5} width={half * 2 + 10} height={half * 2 + 10} rx="8" />
           <g aria-hidden="true">
-            {id === 'ball' ? <g transform={`scale(${BALL_RADIUS / 14})`}><BallShape /></g>
+            {id === 'ball' ? <g transform={`scale(${BALL_RADIUS / 14})`}><ToyBallArt /></g>
               : id === 'top' ? <SpinTopArt /> : <BlockArt index={id} />}
           </g>
         </g>

@@ -1,0 +1,175 @@
+/* Only loaded by the playtest page. Keep the game's buttons, accessible
+   names, focus handling and save behaviour while trying a new presentation. */
+#root {
+  --token: clamp(54px, 8.1svh, 74px);
+  --cream: #fffcf0;
+  --rim: 0 2px 0 #8a604c91, 0 5px 10px #5639293b, inset 0 -5px 0 #73422b19, inset 0 3px 0 #fff7;
+}
+#root :is(.world-hud > button, .character-select, .world-home-mode > button, .world-item-controls > button, .street-actions > button, .room-button) {
+  --paper: #fff9e5;
+  display: inline-grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--token);
+  height: var(--token);
+  gap: 0;
+  padding: 0;
+  font-size: 0;
+  border: 4px solid var(--cream);
+  border-radius: 46%;
+  background: var(--paper);
+  box-shadow: var(--rim);
+  touch-action: manipulation;
+  transition: scale .13s ease-out;
+}
+#root :is(.world-hud > button, .character-select, .world-home-mode > button, .world-item-controls > button, .street-actions > button, .room-button):active { scale: .92; }
+#root :is(.globe-return, .street-return, .character-select, .world-home-mode > button, .world-item-controls > button, .street-horn)::before {
+  content: "";
+  width: 88%;
+  height: 88%;
+  background: var(--picture) center / contain no-repeat;
+  pointer-events: none;
+}
+#root :is(.globe-return, .character-select, .street-horn) svg { display: none; }
+#root .world-hud .globe-return { --picture: url("./pictures.svg#map"); --paper: #98e3e5; }
+#root .world-hud .street-return { --picture: url("./pictures.svg#drive"); --paper: #bce9c5; }
+#root .world-hud .world-menu-button { width: 48px; height: 48px; border-radius: 50%; }
+#root .world-menu-button svg { width: 27px; height: 27px; }
+#root .world-game .character-select {
+  --paper: #ffd47c;
+  --picture: url("./pictures.svg#friends");
+  position: absolute;
+  inset: auto var(--hud-right) var(--hud-bottom) auto;
+  z-index: 8;
+  border-radius: 50%;
+}
+#root .character-select span, #root .street-caption span, #root .street-arrow span,
+#root .room-button span, #root .house-roster :is(.roster-action,small),
+#root .modal:has(.house-roster) .modal-header > div {
+  clip-path: inset(50%);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#root .world-game .world-item-controls {
+  bottom: var(--hud-bottom);
+  right: calc(2 * var(--hud-right) + var(--token));
+  justify-content: start;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#root .world-item-controls > [aria-pressed] { --picture: url("./pictures.svg#move"); --paper: #ffdfa8; }
+#root .world-item-controls > [aria-pressed=true] { --picture: url("./pictures.svg#yes"); --paper: #b8eed1; }
+#root .world-item-controls > .world-reset-room {
+  --picture: url("./pictures.svg#reset");
+  width: 50px;
+  height: 50px;
+  margin-left: 0;
+}
+/* Keep housekeeping out of the play area until someone picks up the box. */
+#root .world-item-controls > [aria-pressed=false] ~ .world-reset-room { display: none; }
+#root .main-shell:has(.willow-play-controls, .library-controls) .world-item-controls { bottom: calc(var(--hud-bottom) + 58px); }
+#root .world-home-mode {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  left: calc(var(--hud-left) + var(--token) + 10px);
+}
+#root .world-home-mode > button[aria-pressed=true] { display: none; }
+#root .world-home-mode > button:first-child { --picture: url("./pictures.svg#yes"); --paper: #ace9c0; }
+#root .world-home-mode > button:last-child { --picture: url("./pictures.svg#decorate"); --paper: #ffc2be; }
+#root .world-interior-bar .room-navigation { top: var(--hud-top); width: auto; gap: 7px; }
+#root .world-interior-bar .room-button svg { width: 76%; height: 76%; }
+#root .world-interior-bar .room-button[aria-pressed=true] {
+  background: #ffdd94;
+  box-shadow: var(--rim), 0 0 0 2px #cc8142;
+}
+#root .street-controls .street-caption { padding: 4px; }
+#root .street-actions > button { --paper: #a9e5ce; touch-action: none; }
+#root .street-actions > .street-arrow[data-held=true] { --paper: #7ecaae; scale: .92; }
+#root .street-arrow svg { width: 65%; height: 65%; stroke-width: 3px; }
+#root .street-actions > .street-horn { --picture: url("./pictures.svg#horn"); --paper: #ffdc8e; }
+#root .street-actions > .street-up { --paper: #ffdc8e; }
+#root .street-vehicle[data-seated=false] > svg { filter: drop-shadow(0 1px 3px #fff7d4) drop-shadow(0 0 5px #ffdb7e); }
+#root .street-vehicle[data-loading=true] { outline: 4px dashed #ffef9f; }
+/* Let the objects do the talking. Keep names and status accessible. */
+#root .globe-building-art { filter: saturate(1.23) contrast(1.12); }
+#root .globe-explore svg { width: 58px; }
+#root .shelf-item, #root .bakery-food, #root .resident-art { filter: saturate(1.22) contrast(1.09); }
+#root .resident-tag { background: #fff9e7; color: #574434; border-radius: 22px; }
+#root [data-selected=true] .resident-tag { background: #315e52; color: #fff9e7; }
+#root .modal:has(.house-roster) {
+  --tile: clamp(100px, 14vw, 152px);
+  width: fit-content;
+  max-height: min(82svh, 600px);
+  margin: auto auto max(2.5svh, env(safe-area-inset-bottom));
+  max-width: 96vw;
+  border: 5px solid var(--cream);
+  border-radius: 34px;
+  background: linear-gradient(#fff8df, #ffe5b8);
+  box-shadow: inset 0 -5px #e7bc814f, 0 3px #9e674e, 0 9px 34px #4b2a2560;
+}
+#root .modal:has(.house-roster)::backdrop { background: #422c3436; backdrop-filter: none; }
+#root .modal:has(.house-roster) .modal-inner { display: flex; align-items: start; padding: 14px 12px 18px; gap: 12px; }
+#root .modal:has(.house-roster) .modal-header { order: 1; }
+#root .modal:has(.house-roster) .round-button { width: 50px; height: 50px; color: #914337; background: #ffd3bd; box-shadow: var(--rim); border: 3px solid #fffdf0; }
+#root .house-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; }
+#root .house-roster li { position: relative; display: block; }
+#root .roster-friend {
+  display: grid;
+  width: var(--tile);
+  gap: 0;
+  background: #fffcf4;
+  text-align: center;
+  padding: 4px 4px 10px;
+  border-radius: 24px;
+  border: 3px solid white;
+  box-shadow: 0 3px 0 #bf876f61;
+}
+#root .roster-friend[aria-pressed=true] { background: #d8f3ce; border-color: #36957a; }
+#root .roster-friend strong { font-size: 1rem; line-height: 1.45; color: #4c4536; }
+#root .house-roster .roster-portrait { width: 100%; aspect-ratio: 1; border-radius: 17px; overflow: clip; }
+#root .house-roster .roster-portrait svg { width: 100%; scale: 1.13; transform-origin: 50% 17%; }
+#root .house-roster li:not(:has(.roster-remove)) .roster-friend::after,
+#root .roster-friend[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 32px;
+  height: 32px;
+  background: #f5ffee url("./pictures.svg#add") center / 85% no-repeat;
+  border-radius: 50%;
+  box-shadow: 0 2px 3px #51362533;
+}
+#root .roster-friend[aria-pressed=true]::after { background-image: url("./pictures.svg#yes"); }
+#root .house-roster .roster-remove {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  right: -4px;
+  top: -4px;
+  padding: 0;
+  background: #ffd6c7 url("./pictures.svg#remove") center / 85% no-repeat;
+  font-size: 0;
+  border: 3px solid #fff8e4;
+  border-radius: 50%;
+  box-shadow: 0 2px 2px #86433142;
+}
+#root .roster-friend:active { scale: .95; }
+#root .world-button:focus-visible, #root .roster-friend:focus-visible { outline: 4px solid #1d5a83; outline-offset: 3px; }
+@media (max-width: 830px) {
+  #root .world-interior-bar .room-navigation { top: calc(var(--hud-top) + var(--token) + 8px); }
+  #root .world-interior-bar .room-button { width: min(16vw, var(--token)); }
+  #root .modal:has(.house-roster) { --tile: clamp(86px, 13vw, 112px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .modal[open]:has(.house-roster) { animation: tray-up .26s cubic-bezier(.18,.82,.3,1.22); }
+  @keyframes tray-up { from { translate: 0 30px; opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .world-game button { transition: none; }
+}

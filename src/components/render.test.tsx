@@ -38,6 +38,12 @@ import { BakedArt } from './KitchenServing'
 import { REACTION_KINDS } from '../game/reactions'
 import type { Reaction } from '../game/reactions'
 import { RoomResidents } from './RoomResidents'
+import { LivingDiscoveries } from './IndoorDiscoveries'
+import { ORIGINAL_DECOR, ROOM_CATALOG, WORLD_HOME_ID } from '../game/worldDecor'
+import { DecorateRoom } from './DecorateRoom'
+import { SPRING_MORNING } from '../game/weather'
+import { LivingRoom } from './LivingRoom'
+import { DecorThumbnail } from './DecorArtwork'
 import { Icon } from './Icon'
 import { HairstyleIcon, UpdoPanel } from './Hairstyles'
 import { HAIR_TIES, HAIRSTYLE_LABELS, HAIRSTYLES } from '../game/hairstyles'
@@ -59,14 +65,12 @@ describe('application initialization and artwork', () => {
     const html = renderToStaticMarkup(<App />)
     expect(html).toContain('data-view="globe"')
     expect(html).toContain('data-town="capy-street" data-angle="0.00"')
+    expect(html).toContain('aria-label="Sun, switch to night"')
     expect(html).toContain('tabindex="-1">My Little World</h1>')
     expect(count(html, 'class="globe-ground"')).toBe(1)
     expect(html).toContain('aria-keyshortcuts="ArrowLeft ArrowRight"')
-    expect(html).toContain('role="group" aria-label="Choose a town"')
-    expect(count(html, 'class="globe-town"')).toBe(2)
-    expect(count(html, 'class="town-badge"')).toBe(2)
-    expect(html).toContain('class="globe-town" aria-pressed="true"')
-    expect(html).toContain('class="globe-town" aria-pressed="false"')
+    expect(html).not.toContain('class="globe-town')
+    expect(count(html, 'data-village-art=')).toBe(10)
     expect(count(html, 'data-globe-walk=')).toBe(7)
     expect(html).toContain('data-building="home" type="button" aria-label="Enter Home"')
     expect(html).toContain('data-building="salon" type="button" aria-label="Enter Salon"')
@@ -81,6 +85,14 @@ describe('application initialization and artwork', () => {
     expect(html).not.toContain('cloud-test')
     expect(html).not.toContain('Town Map')
     expect(html).not.toContain('data-testid="resident-canvas"')
+  })
+  it('shows the sleeping moon when loading an existing nighttime world', () => {
+    const saved = freshSave()
+    saved.home.weatherClock = { since: Date.now(), offset: 0, dayOffset: 645_000 }
+    vi.stubGlobal('localStorage', { getItem: (key: string) => key === STORAGE_KEY ? JSON.stringify(saved) : null })
+    const html = renderToStaticMarkup(<App />)
+    expect(html).toContain('data-phase="night"')
+    expect(html).toContain('aria-label="Moon, wake up the sun"')
   })
   it('keeps the home bathroom and the salon as separate rooms with their own fixtures', () => {
     const saved = freshSave()
@@ -142,6 +154,46 @@ describe('application initialization and artwork', () => {
     expect(count(high, 'data-glitter=')).toBeLessThan(STRAND_COUNT)
     expect(count(low, 'data-water-drop=')).toBe(0)
     expect(JSON.stringify(look)).toBe(original)
+  })
+  it('shows each fireplace drawing on the shelf and keeps the radio surprise out of Decorate', () => {
+    for (const design of ['original', 'moss-tile', 'alternate'] as const) {
+      const decor = { ...ORIGINAL_DECOR, items: { fireplace: { x: -30, y: 7, design } } }
+      const html = renderToStaticMarkup(<DecorateRoom homeId={WORLD_HOME_ID} room="living-room" decor={decor}
+        inventory={[]} outside={SPRING_MORNING} onChange={vi.fn()} onClearHouse={vi.fn()} onClaimGarden={vi.fn()} />)
+      expect(count(html, 'data-catalog-source="fireplace"')).toBe(2)
+      expect(html).toContain('Warm stone fireplace')
+      expect(html).toContain('Moss tile fireplace')
+      expect(html).toContain('data-catalog-item="radio"')
+      expect(html).not.toContain('disco-ball')
+      expect(html).not.toContain('class="disco"')
+    }
+  })
+
+  it('shares one live firebox with both fireplace previews and the legacy blue finish', () => {
+    const piece = ROOM_CATALOG['living-room'].find(item => item.id === 'fireplace')!
+    for (const design of ['original', 'alternate', 'moss-tile'] as const) {
+      const decor = { ...ORIGINAL_DECOR, items: { fireplace: { x: -30, y: 7, design } } }
+      const room = renderToStaticMarkup(<LivingRoom outside={SPRING_MORNING} decor={decor} />)
+      expect(count(room, 'id="decor-source-fireplace"')).toBe(1)
+      expect(count(room, 'class="room-fire"')).toBe(1)
+      expect(count(room, 'class="room-fire-glow')).toBe(2)
+      expect(count(room, 'class="room-fire-flame')).toBe(3)
+      const preview = renderToStaticMarkup(<DecorThumbnail piece={piece} design={design} />)
+      expect(preview).toContain('href="#decor-source-fireplace"')
+      expect(preview).not.toContain('class="room-fire"')
+      for (const html of [room, preview]) {
+        expect(html.includes('url(#decor-tone-blue)')).toBe(design === 'alternate')
+        expect(html.includes('-glaze)')).toBe(design === 'moss-tile')
+      }
+    }
+  })
+
+  it('paints the moved cuckoo clock above every curtain target', () => {
+    const decor = { ...ORIGINAL_DECOR, items: { 'cuckoo-clock': { x: -78, y: 57, design: 'original' as const } } }
+    const html = renderToStaticMarkup(<LivingDiscoveries decor={decor} curtainsClosed fireLit={false} lampsOff={false}
+      discover={vi.fn()} notes={vi.fn()} onCurtains={vi.fn()} onMouse={vi.fn()} />)
+    expect(html).toContain('curtain-control')
+    expect(html.indexOf('wall-cuckoo-clock')).toBeGreaterThan(html.lastIndexOf('curtain-control'))
   })
   it('opens the living room with the camera and floating room controls', () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })

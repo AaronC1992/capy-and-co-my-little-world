@@ -1,138 +1,121 @@
-import { useState } from 'react'
-import type { Sound } from '../game/audio'
-import type { StoragePort } from '../game/storage'
-import { SalonPlay } from './WorkshopPlay'
-import { PlayDrawing } from './DiscoveryArt'
-import type { PlayArt } from './DiscoveryArt'
-import { useTouchTap } from './useTouchTap'
+import { useContext, useState } from 'react'
+import { companions, edible, lostBooks, pearls, treasures } from '../game/roomSecrets'
+import type { Collection, Treasure } from '../game/roomSecrets'
+import { TravelHands } from './TravelHands'
+import { PrizeDoll } from './SecretArt'
+import { Slot, Volume } from './SecretPuzzles'
+import { TreasureArt } from './TreasureArt'
 
-type Cover = 'reed' | 'lotus' | 'stone' | 'basket' | 'pot' | 'jar' | 'box' | 'picture' | 'fold'
-type Surprise = readonly [id: string, label: string, x: number, y: number, cover: Cover, art: PlayArt, reveal: string, taps?: number]
-
-const SURPRISES: Record<string, readonly Surprise[]> = {
-  'little-library': [
-    ['owl-bookmark', 'Unfold the library bookmark', 13, 51, 'fold', 'owl', 'An owl was printed on the bookmark.'],
-    ['fairy-pocket', 'Peek inside the quiet reading pocket', 31, 40, 'fold', 'star', 'A star was tucked into the pocket.'],
-    ['buried-bookplate', 'Turn over the bookplate', 70, 37, 'picture', 'heart', 'The bookplate has a little heart on the back.'],
-    ['bunny-bookend', 'Knock on the bunny bookend', 85, 51, 'box', 'bunny', 'A tiny bunny peeked out behind the books.', 2],
-    ['book-tin', 'Look inside the pencil tin', 67, 71, 'jar', 'leaf', 'Someone saved a leaf in the pencil tin.'],
-  ],
-  'pond-garden': [
-    ['pond-acorn', 'Look inside the basket by the bank', 9, 83, 'basket', 'acorn-nut', 'The ducks hid an acorn in the basket.'],
-    ['pond-leaf', 'Turn the floating leaf', 42, 62, 'lotus', 'leaf', 'A tiny leaf was stuck underneath.'],
-    ['pond-chicks', 'Tap the reed bundle', 94, 59, 'reed', 'chicks', 'Three chicks peeked out through the reeds.', 2],
-    ['pond-butterfly', 'Look behind the pond pot', 90, 81, 'pot', 'butterfly', 'A butterfly was napping behind the pot.'],
-    ['pond-heart', 'Lift the flat stepping stone', 32, 86, 'stone', 'heart', 'A heart was drawn on the underside.'],
-  ],
-  'capy-cottage/living-room': [['mantel-bird', 'Turn the little mantel frame', 95, 31, 'picture', 'bird', 'A bird picture was tucked behind the frame.']],
-  'capy-cottage/bedroom': [['pillow-star', 'Look inside the cloth pocket', 42, 79, 'fold', 'star', 'There is a star under the flap.']],
-  'capy-cottage/kitchen': [['spice-acorn', 'Open the little spice jar', 70, 32, 'jar', 'acorn-nut', 'There is a polished acorn in the jar.']],
-  'capy-cottage/bathroom': [['towel-heart', 'Lift the rolled facecloth', 73, 58, 'fold', 'heart', 'A little heart was stitched underneath.']],
-  'capy-cottage/backyard': [['hedge-bunny', 'Rustle the garden basket', 88, 73, 'box', 'bunny', 'A bunny was napping in the basket.', 2]],
-  'willow-cottage/living-room': [['greenhouse-butterfly', 'Look behind the terracotta pot', 79, 64, 'pot', 'butterfly', 'A butterfly was resting behind the pot.']],
-  'willow-cottage/bedroom': [['loft-star', 'Turn the moon picture', 88, 45, 'picture', 'star', 'A bright little star is on the back.']],
-  'willow-cottage/kitchen': [['craft-note', 'Unfold the scrap of paper', 82, 61, 'fold', 'note', 'A tiny tune was written inside.']],
-  'willow-cottage/bathroom': [['tea-heart', 'Lift the tea tin lid', 45, 57, 'jar', 'heart', 'A heart-shaped tea cake was tucked inside.']],
-  'willow-cottage/backyard': [['willow-bird', 'Tap the woven garden basket', 66, 77, 'basket', 'bird', 'A little bird was sitting in the basket.', 2]],
+function at(x: number, y: number) {
+  return { left: x + '%', top: y + '%' }
 }
 
-const SECRET_KEY = 'capy-and-co-my-little-world:surprises:v1'
-
-function saveSurprise(storage: StoragePort, key: string) {
-  try {
-    const data: unknown = JSON.parse(storage.getItem(SECRET_KEY) ?? '[]')
-    const found = Array.isArray(data) ? data.filter((item): item is string => typeof item === 'string') : []
-    if (!found.includes(key)) storage.setItem(SECRET_KEY, JSON.stringify([...found, key]))
-  } catch { /* Secrets can still be played during this visit. */ }
+export function Prize({ collection, kind, x, y }: {
+  collection?: Collection; kind?: Treasure; x: number; y: number
+}) {
+  const doll = collection && companions[collection]
+  if (doll && collection) return <button type="button" data-world-item={'hideaway-' + doll.id} aria-label={doll.name}
+    data-world-grab="" data-world-doll="" className="story-prop story-prize" style={at(x,y)}>
+    <PrizeDoll doll={doll} collection={collection}/>
+  </button>
+  if (kind) return <button type="button" data-world-item={'treasure-' + kind} aria-label={treasures[kind]}
+    data-world-grab="" data-world-food={edible(kind) || undefined} className="story-prop story-treat" style={at(x,y)}>
+    <TreasureArt kind={kind}/>
+  </button>
+  return null
 }
 
-function SurpriseArt({ cover, art, open }: { cover: Cover; art: PlayArt; open: boolean }) {
-  return <svg viewBox="-40 -66 80 87" aria-hidden="true" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round">
-    <ellipse cy="13" rx="28" ry="6" fill="#796454" opacity=".19" />
-    <g stroke="#967663">
-      {cover === 'reed' && <g stroke="#61835c">
-        <path d="M0 11Q-23-5-27-41Q-8-28 0 2Q9-25 29-33Q21 0 0 11Z" fill="#93b276" />
-        <path d="M0 9-13-54M1 6 12-44M0 7V-34" fill="none" strokeWidth="3" />
-        <path d="M-13-53l3 13m22-6-4 12" strokeWidth="9" stroke="#a67350" />
-      </g>}
-      {cover === 'lotus' && <g transform={open ? 'rotate(15)' : undefined}>
-        <path d="M13 3 34 9Q8 20-21 11C-65-5 6-29 34-5Z" fill="#9cbd77" stroke="#71965f" />
-        <path d="M11 3-23-4M-7 0l-6-8m12 10-12 6" stroke="#e2df95" fill="none"/>
-      </g>}
-      {cover === 'stone' && <>
-        <path d="M-35 4Q-32-16-14-19Q25-28 34 5Q32 16-5 13Q-32 14-35 4Z" fill="#aca195" />
-        <path d="M-29 0Q-8-33 28-3Q-8 10-29 0Z" fill="#d2c7b0" stroke="none"/>
-        <path d="M-16-7q7-7 18-6" stroke="#fff0d8" fill="none" />
-      </>}
-      {cover === 'basket' && <>
-        <path d="M-24-10C-23-55 23-55 24-10" strokeWidth="5" fill="none" />
-        <path d="M-33-16h66l-9 28h-48Z" fill="#dca569" />
-        <path d="M-25-6h50m-48 9h46" stroke="#ffe6b1" strokeWidth="5" strokeDasharray="6 3"/>
-        <path d={open ? 'M-34-17 26-41' : 'M-33-17H33'} stroke="#b0764e" strokeWidth="9" />
-        <path d="M-14-19h26v26L-6 1Z" fill="#e98b87"/>
-        <path d="M-9-15 10-9M-3-16 6 0" stroke="#fff2d4"/>
-      </>}
-      {cover === 'pot' && <>
-        <path d="M0-17Q-26-16-27-37q18 2 25 13 1-23 14-27 7 16-5 26l24-8q-6 19-31 16Z" fill="#91b585" stroke="#628963"/>
-        <path d="M-25-21h50l-8 33h-34Z" fill="#ca8868" />
-        <rect x="-29" y="-25" width="58" height="10" rx="4" fill="#ecb282"/>
-        <path d="M-19-6q5 10 10 0t10 0 10 0 8 0" stroke="#fff0ca" fill="none"/>
-      </>}
-      {cover === 'jar' && <>
-        <path d="M-15-29h30l11 14v17q0 10-10 10h-32Q-26 12-26 2v-17Z" fill="#a7b9a4" />
-        <path d="M-20-13v14m7-21h26v22h-26Z" stroke="#eee1bd" fill="#d8cfab" />
-        <rect x="-22" y={open ? -48 : -36} width="44" height="10" rx="4" fill="#bd9475" />
-      </>}
-      {cover === 'box' && <>
-        <path d="M-29-15h58v28h-58Z" fill="#c79e87" /><path d="M-24-10h48V8h-48Z" fill="#e1b9a0" />
-        <path d={open ? 'M-29-18 20-47 30-37-11-15Z' : 'm-32-17 9-12h48l8 12Z'} fill="#d4ada5" />
-        <path d="M-6-3h12v7H-6Z" fill="#e4c382" />
-      </>}
-      {cover === 'picture' && <>
-        <path d="M-23-31 0-49l23 18" fill="none" />
-        <rect x="-26" y="-36" width="52" height="47" rx="5" fill={open ? '#efd9ae' : '#bf9b9c'} />
-        <rect x="-21" y="-31" width="42" height="36" rx="4" fill={open ? '#f5e4bb' : '#ded0b5'} />
-        {!open && <path d="M-19-2-8-17l8 9 8-15 11 21Z" fill="#a2b797" stroke="none" />}
-      </>}
-      {cover === 'fold' && <>
-        <path d="M-28-20h56v32h-56Z" fill="#d0a6ad" />
-        <path d={open ? 'm-28-20 28-21 28 21Z' : 'm-28-20 28 22 28-22Z'} fill="#edcbb9" />
-        <path d="M-23 7 0-7 23 7" fill="none" stroke="#bd909a" />
-      </>}
-    </g>
-    {open && <g className="surprise-reveal" transform={`translate(0 ${cover === 'picture' ? -13 : -26}) scale(.72)`}
-      stroke="#846b64" strokeWidth="2"><PlayDrawing kind={art} /></g>}
+function Pearl({ i, empty }: { i: number; empty?: boolean }) {
+  return <svg viewBox="0 0 64 64" fill="none" stroke="#6b5363" strokeWidth="2.8" aria-hidden="true">
+    <circle cx="32" cy="32" r="27" fill={empty?'#386075':['#f798bd','#ffd471','#80dafa'][i]} stroke={empty?'#fff6cc':'#695369'} strokeDasharray={empty?'4 4':undefined}/>
+    <path d="M13 24q3-10 14-11" stroke="#fff4de" strokeWidth="5" strokeLinecap="round"/>
+    <path d={['M32 44q-22-15-12-23 6-5 12 3 7-8 12-3 10 8-12 23Z','M32 16 36 27 48 27 39 35 43 47 32 40 21 47 25 35 16 27 28 27Z','M32 14 46 33 32 50 18 33Z'][i]} fill="#fffbe7"/>
   </svg>
 }
 
-function SecretProp({ secret, onDiscover }: { secret: Surprise; onDiscover: (id: string, message: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const [taps, setTaps] = useState(0)
-  const [id, label, x, y, cover, art, reveal, needed = 1] = secret
-  const tap = useTouchTap(() => {
-    if (open) { setOpen(false); setTaps(0); return }
-    const next = taps + 1
-    setTaps(next)
-    if (next >= needed) { setOpen(true); onDiscover(id, reveal) }
-  }, true)
-  return <button type="button" className="world-surprise-prop" style={{ left: `${x}%`, top: `${y}%` }}
-    data-world-item={`surprise-${id}`} data-world-label={label}
-    data-surprise={id} data-revealed={open} aria-pressed={open} aria-label={label} {...tap}>
-    <span className="world-surprise-art" key={taps}><SurpriseArt cover={cover} art={art} open={open} /></span>
-  </button>
+export function PondShell({ pads, hops, pad, onChime }: {
+  pads: readonly (readonly [number, number])[]; hops: number; pad: number; onChime: () => void
+}) {
+  const { items } = useContext(TravelHands)!
+  const [showHint,hint] = useState(false)
+  const open = pearls.every(id => items.installed?.includes(id))
+  return <>
+    {pearls.map((id,i)=>i < hops && i !== pad && !items.installed?.includes(id) &&
+      <button key={id} type="button" className="story-prop pond-pearl" style={at(pads[i][0],pads[i][1]-1.8)}
+        data-world-grab="" data-world-item={id} aria-label={id.replace('-', ' ')}><Pearl i={i}/></button>)}
+    <div className="pearl-shell" data-open={open}>
+      <svg viewBox="0 0 180 102" aria-hidden="true" fill="#58b5b3" stroke="#325e70" strokeWidth="3">
+        <path d="M37 83Q-5 48 22 38 12 14 49 21 61 0 90 14 120 0 131 21 168 14 158 38 185 48 143 83Z"/>
+        <path d="M23 38 70 80M48 20l32 60M90 14v66m41-60L99 80m58-42-48 42" stroke="#b4f5da"/>
+        <path d="M12 68Q89 50 168 68L147 94H33Z" fill="#beeab8"/>
+      </svg>
+      {!open && <div className="pearl-hollows">{pearls.map((id,i)=><Slot key={id} id={id} room="pond-garden"
+        label={id.replace('-', ' ') + ' hollow'} onChime={onChime} hint={()=>hint(true)}>
+        <Pearl i={i} empty={!items.installed?.includes(id)}/>
+      </Slot>)}</div>}
+      {open && <><Prize collection="pond" x={32} y={54}/><Prize kind="float" x={72} y={58}/></>}
+    </div>
+    {showHint && !open && <span className="frog-spark" style={at(pads[pad][0],pads[pad][1]-6)} aria-hidden="true">&#10023;</span>}
+  </>
 }
 
-export function BuildingSurprises({ room, storage, onSound }: { room: string; storage: StoragePort; onSound: (sound: Sound) => void }) {
-  const [message, setMessage] = useState('')
-  if (room === 'salon') return <SalonPlay storage={storage} chime={() => onSound('chime')} pop={() => onSound('pop')} />
-  const secrets = SURPRISES[room]
-  if (!secrets) return null
-  return <div className="world-surprises">
-    {secrets.map(secret => <SecretProp key={secret[0]} secret={secret} onDiscover={(id, line) => {
-      saveSurprise(storage, `${room}/${id}`)
-      setMessage(line)
-      onSound('chime')
-    }} />)}
-    {message && <p className="scene-caption world-surprise-message" role="status" key={message}>{message}</p>}
+function CottageCache({ willow, onChime }: { willow: boolean; onChime: () => void }) {
+  const {items} = useContext(TravelHands)!
+  const id = willow ? 'moon-seed' : 'acorn-key'
+  const open = items.installed?.includes(id)
+  const [hint,setHint] = useState(false)
+  return <div className={'cottage-cache ' + (willow ? 'moon-planter':'honey-house')} data-open={!!open}>
+    <svg viewBox="0 0 180 142" aria-hidden="true" stroke="#80533e" strokeWidth="3" strokeLinejoin="round" fill="none">
+      {willow ? <>
+        <path d="M89 106Q-10 96 14 51q45 4 75 55Q129 49 166 53 173 99 89 106Z" fill="#83b779"/>
+        <path d="M21 58q33 13 48 34m89-31q-25 8-47 31" stroke="#476d48"/>
+        {open && <g className="moon-bloom">
+          {[0,45,90,135,180,225,270,315].map(a=><ellipse key={a} transform={'rotate('+a+' 89 54)'} cx="89" cy="29" rx="18" ry="27" fill={a%90?'#ffeaab':'#ffe0ee'}/>)}
+          <circle cx="89" cy="54" r="24" fill="#ffbd70"/>
+        </g>}
+        <path d="M27 92H153L138 133H42Z" fill="#b7776c"/>
+        <rect x="19" y="84" width="142" height="17" rx="7" fill="#e7a575"/>
+        <path d="M47 111q10 18 21 0 10 18 21 0 10 18 21 0 10 18 21 0" stroke="#fff0bb"/>
+      </> : <>
+        <rect x="21" y="40" width="138" height="91" rx="9" fill="#b87851"/>
+        <path d="M31 122V53H149v69Z" fill="#613b41"/>
+        <path d="M5 56 90 7l85 49-9 12H14Z" fill="#df9956"/>
+        <path d="M21 55 90 17l69 38M68 41h44" stroke="#ffdc90" strokeWidth="5"/>
+        {!open && <><path d="M32 59H148V121H32Z" fill="#f5c76f"/>
+          <path d="M45 65v47m88-47v47m-43-47v47" stroke="#c98148"/></>}
+        <rect x="12" y="122" width="156" height="12" rx="5" fill="#f7bd74"/>
+      </>}
+    </svg>
+    {open ? <>
+      <Prize collection={willow?'willow':'capy'} x={32} y={willow?41:61}/>
+      <Prize kind={willow?'nectar':'cake'} x={72} y={willow?47:65}/>
+    </> : <Slot id={id} room={willow?'willow-cottage/living-room':'capy-cottage/living-room'}
+      label={willow?'Plant the moonflower seed':'Acorn keyhole'} onChime={onChime} hint={()=>setHint(!hint)}>
+      <TreasureArt kind={willow?'seed':'key'}/>
+    </Slot>}
+    {hint && !open && <div className="cache-hint">
+      <svg viewBox="0 0 80 60" aria-hidden="true" fill="#ffc290" stroke="#7b4a37" strokeWidth="3" strokeLinejoin="round">
+        {willow ? <><path d="M40 28Q1-10 10 25q0 14 12 11-17 28 18 6 35 22 18-6 12 3 12-11 9-35-30 3Z" fill="#c39add"/><path d="M40 48V25l-7-10m7 10 7-10" fill="none"/></> :
+          <><path d="M5 50V9h10v26h50V22h10v28H65v-7H15v7Z"/><path d="M15 21h19v14H15Z" fill="white"/><path d="M34 18h29v17H34Z" fill="#bda8d6"/></>}
+      </svg>
+      <TreasureArt kind={willow?'seed':'key'}/>
+    </div>}
   </div>
+}
+
+export default function BuildingSurprises({room,onChime}: { room: string; onChime: () => void }) {
+  const {items} = useContext(TravelHands)!
+  const book = lostBooks.find(book=>book.shop===room)
+  if (book && !items.installed?.includes(book.id)) return <button type="button" data-world-item={book.id}
+    aria-label={book.name + ' library book'} className="story-prop wandering-book" data-world-grab="" style={at(book.shop === 'flower-shop' ? 62.7 : book.shop === 'music-shop' ? 85 : 16.5, book.shop === 'flower-shop' ? 27 : book.y)}>
+    <Volume book={book}/>
+  </button>
+  if (room.endsWith('/living-room')) return <CottageCache willow={room.startsWith('willow-')} onChime={onChime}/>
+  const willow = room === 'willow-cottage/backyard'
+  const id = willow ? 'moon-seed' : 'acorn-key'
+  if ((!willow && room !== 'capy-cottage/bedroom') || items.installed?.includes(id)) return null
+  return <button type="button" className="story-prop cottage-token" style={willow ? at(59.2,32) : at(37,34)}
+    aria-label={willow?'Moonflower seed':'Acorn key'} data-world-item={id} data-world-grab="">
+    <TreasureArt kind={willow?'seed':'key'}/>
+  </button>
 }

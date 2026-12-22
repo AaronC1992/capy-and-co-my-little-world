@@ -114,15 +114,20 @@ export function outsideAt(clock: WeatherClock, now: number): OutsideConditions &
   return { season, phase, weather, nextChangeAt }
 }
 
+// Align the daylight in different homes without copying their weather or seasons.
+export function startDayPhase(clock: WeatherClock, phase: 'night' | 'morning', now: number): WeatherClock {
+  return { ...rebaseClock(clock, now), dayOffset: phase === 'night' ? NIGHT : 0 }
+}
+
 export function changeOutside(clock: WeatherClock, control: WeatherControl, now: number): WeatherClock {
   const conditions = outsideAt(clock, now)
-  const base = rebaseClock(clock, now)
   if (control === 'morning') {
-    return conditions.phase === 'night' || conditions.phase === 'dusk' ? { ...base, dayOffset: 0 } : clock
+    return conditions.phase === 'night' || conditions.phase === 'dusk' ? startDayPhase(clock, 'morning', now) : clock
   }
   if (control === 'day-night') {
-    return { ...base, dayOffset: conditions.phase === 'night' ? 0 : NIGHT }
+    return startDayPhase(clock, conditions.phase === 'night' ? 'morning' : 'night', now)
   }
+  const base = rebaseClock(clock, now)
   if (control === 'season') {
     const nextSeason = (base.offset - base.offset % SEASON + SEASON) % YEAR
     return { ...base, offset: nextSeason, override: conditions.weather }

@@ -3,8 +3,8 @@ import { useId } from 'react'
 import type { OutsideConditions } from '../game/weather'
 import { WeatherWindow } from './OutsideArt'
 
-export function WoodFloor({ top = 412, light = '#ead6bc', shade = '#d9bf9f', seam = '#bfa180' }: {
-  top?: number; light?: string; shade?: string; seam?: string
+export function WoodFloor({ width = 1520, top = 412, light = '#ead6bc', shade = '#d9bf9f', seam = '#bfa180' }: {
+  width?: number; top?: number; light?: string; shade?: string; seam?: string
 }) {
   const id = useId()
   const rows = [top + 21, top + 47, top + 78, 520]
@@ -12,13 +12,13 @@ export function WoodFloor({ top = 412, light = '#ead6bc', shade = '#d9bf9f', sea
     <defs><linearGradient id={id} x2="0" y2="1">
       <stop stopColor={shade} /><stop offset=".22" stopColor={light} /><stop offset="1" stopColor={shade} />
     </linearGradient></defs>
-    <rect y={top} width="1520" height={520 - top} fill={`url(#${id})`} />
-    <path d={`M0 ${top}h1520`} stroke={seam} strokeWidth="3" />
+    <rect y={top} width={width} height={520 - top} fill={`url(#${id})`} />
+    <path d={`M0 ${top}h${width}`} stroke={seam} strokeWidth="3" />
     {rows.map((row, i) => {
       const prev = i ? rows[i - 1] : top
       return <g key={row} stroke={seam} fill="none" opacity=".68">
-        <path d={`M0 ${row}h1520`} strokeWidth="1.4" />
-        {Array.from({ length: 7 }, (_, j) => {
+        <path d={`M0 ${row}h${width}`} strokeWidth="1.4" />
+        {Array.from({ length: Math.ceil(width / 232) }, (_, j) => {
           const x = (i % 2) * 97 + j * 232 + 24
           return <path key={x} d={`M${x} ${prev}l${(x - 760) / 210} ${row - prev}m24 ${-(row - prev) * .46}q${28 + j % 3 * 7} -2 62 0`} strokeWidth="1.05" />
         })}
@@ -27,20 +27,20 @@ export function WoodFloor({ top = 412, light = '#ead6bc', shade = '#d9bf9f', sea
   </>
 }
 
-export function WallPanels({ top, base = 412, panel = '#d2b89b', inset = '#dfc7a8', trim = '#ae8e78' }: {
-  top: number; base?: number; panel?: string; inset?: string; trim?: string
+export function WallPanels({ width = 1520, top, base = 412, panel = '#d2b89b', inset = '#dfc7a8', trim = '#ae8e78' }: {
+  width?: number; top: number; base?: number; panel?: string; inset?: string; trim?: string
 }) {
   const height = base - top
   return <>
-    <rect y={top} width="1520" height={height} fill={panel} />
-    <path d={`M0 ${top}h1520v10H0Z`} fill={inset} stroke={trim} strokeWidth="1.3" />
-    <path d={`M0 ${top + 3}h1520`} stroke="#fff2d6" strokeWidth="2.4" opacity=".55" />
-    {Array.from({ length: 14 }, (_, i) => <g key={i} transform={`translate(${i * 111 + 7} ${top + 20})`}>
+    <rect y={top} width={width} height={height} fill={panel} />
+    <path d={`M0 ${top}h${width}v10H0Z`} fill={inset} stroke={trim} strokeWidth="1.3" />
+    <path d={`M0 ${top + 3}h${width}`} stroke="#fff2d6" strokeWidth="2.4" opacity=".55" />
+    {Array.from({ length: Math.ceil(width / 111) }, (_, i) => <g key={i} transform={`translate(${i * 111 + 7} ${top + 20})`}>
       <rect width="94" height={height - 39} rx="5" fill={inset} stroke={trim} strokeWidth="1.4" />
       <path d={`M7 9h80m-79 4v${height - 60}`} stroke="#fff4db" strokeWidth="1.5" fill="none" opacity=".53" />
     </g>)}
-    <path d={`M0 ${base - 16}h1520v16H0Z`} fill={inset} stroke={trim} strokeWidth="1.6" />
-    <path d={`M0 ${base - 11}h1520`} stroke="#fff1d6" strokeWidth="1.8" opacity=".7" />
+    <path d={`M0 ${base - 16}h${width}v16H0Z`} fill={inset} stroke={trim} strokeWidth="1.6" />
+    <path d={`M0 ${base - 11}h${width}`} stroke="#fff1d6" strokeWidth="1.8" opacity=".7" />
   </>
 }
 
@@ -79,7 +79,7 @@ function ShelfBooks({ x, y, count, start }: { x: number; y: number; count: numbe
   </g>
 }
 
-function LibraryCase({ x, variant }: { x: number; variant: number }) {
+export function LibraryCase({ x, variant, emptyMiddle }: { x: number; variant: number; emptyMiddle?: boolean }) {
   const id = useId()
   return <g transform={`translate(${x} 0)`}>
     <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="#dec09b" /><stop offset="1" stopColor="#bc9478" /></linearGradient></defs>
@@ -89,8 +89,8 @@ function LibraryCase({ x, variant }: { x: number; variant: number }) {
     <path d="M35 109Q38 76 151 70q92 5 119 31v212H35Z" fill="#dcc0a1" />
     {[147, 229, 313].map((cy, i) => <g key={cy}>
       <path d={`M37 ${cy - 53}h230v12H37Z`} fill="#997966" opacity=".12" />
-      <ShelfBooks x={45 + i % 2 * 8} y={cy - 1} count={i % 2 ? 8 : 13} start={i + variant} />
-      {i === 1 && <g transform="translate(202 180)">
+      {(!emptyMiddle || i !== 1) && <ShelfBooks x={45 + i % 2 * 8} y={cy - 1} count={i % 2 ? 8 : 13} start={i + variant} />}
+      {i === 1 && !emptyMiddle && <g transform="translate(202 180)">
         <path d="M3 31h44l-5 18H8Z" fill="#bba0a8" stroke="#a78c93" strokeWidth="1.5" />
         <path d="M23 32Q9 10 19 0q12 7 8 25 6-18 20-19-4 19-24 26Z" fill="#89a781" />
         <path d="M23 32 20 8m5 21 14-13" fill="none" stroke="#a8be8c" strokeWidth="1.9" />
@@ -155,7 +155,7 @@ export function LibraryRoomArt({ outside }: { outside: OutsideConditions }) {
     <ellipse cx="762" cy="468" rx="236" ry="25" fill="none" stroke="#f2e5d4" strokeWidth="2.6" strokeDasharray="8 6" />
     <ellipse cx="762" cy="468" rx="177" ry="15" fill="none" stroke="#e4c7c4" strokeWidth="2" />
     <LibraryNook />
-    <LibraryCase x={21} variant={0} /><LibraryCase x={1195} variant={2} />
+    <LibraryCase x={21} variant={0} />
     <ReadingChair x={343} y={272} tone="#abb69d" light="#c6cbb0" />
     <ReadingChair x={1000} y={272} tone="#bf9fad" light="#d9bac3" />
     {[418, 1102].map(x => <g key={x}>

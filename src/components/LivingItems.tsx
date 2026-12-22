@@ -98,7 +98,6 @@ export function LivingItemsPreview({ decor }: { decor?: RoomDecor }) {
     <DecorArt id="radio" decor={decor}><svg x="1222" y="186" width="56" height="47"><RadioArt playing={false} /></svg></DecorArt>
     <DecorArt id="camera" decor={decor}><svg x="346" y="324" width="40" height="88"><CameraArt /></svg></DecorArt>
     <DecorArt id="cuckoo-clock" decor={decor}><g transform="translate(682 33)"><CuckooClockArt /></g></DecorArt>
-    <DecorArt id="disco-ball" decor={decor}><DiscoBall playing /></DecorArt>
   </>
 }
 
@@ -119,7 +118,7 @@ export function LivingItems({ playing, fireplaceOn, lampsOff, curtainsClosed, ph
     <div className="shelf-stock living-stock" role="group" aria-label="Living room furniture">
       {/* The front of the toy basket, drawn over the bunny so it sits inside it. */}
       <svg className="stock-art" viewBox="0 0 1520 520" aria-hidden="true" focusable="false">
-        <DecorArt id="disco-ball" decor={decor}><DiscoBall playing={playing} /></DecorArt>
+        <DiscoBall playing={playing} />
         <DecorArt id="toy-basket" decor={decor} layer>
           <path d="M1450 370h64l-7 43h-50Z" fill="#cfac7e" stroke="#b08f5b" strokeWidth="1.5" /><rect x="1446" y="364" width="72" height="10" rx="5" fill="#dbbb8e" stroke="#b08f5b" strokeWidth="1.5" />
           <path d="M1454 384h56m-54 11h52m-14-21v39m-16-39v39m-16-39v39" stroke="#b99565" strokeWidth="2" />

@@ -1,13 +1,25 @@
+import { treasures } from './roomSecrets'
 import type { StoragePort } from './storage'
 
 export type Workshop = 'flower-shop' | 'post-office' | 'music-shop' | 'salon'
 
-export const prizes = {
-  'flower-shop': ['Clover the garden rabbit', 'Poppy the seedling bear', 'Orchid the butterfly', 'Dew the rain frog', 'Luna the moon cat'],
-  'post-office': ['Pipkin the letter mouse', 'Captain Finch', 'Maple the parcel bear', 'Skye the pilot rabbit', 'Penny the postal cat'],
-  'music-shop': ['Aria the songbird', 'Solo the guitar cat', 'Bongo the rhythm frog', 'Disco the star bear', 'Echo the studio rabbit'],
-  salon: ['Pearl the powder puff', 'Velvet the bow cat', 'Bubble the bath frog', 'Honey the perfume bear', 'Twinkle the star rabbit'],
+export const prizeKinds = {
+  'flower-shop': [null, null, 'crown', 'rose', 'shell'],
+  'post-office': [null, null, 'cakepop', 'camera', 'letter'],
+  'music-shop': [null, null, 'music', 'mint', 'vinyl'],
+  salon: [null, null, 'gem', 'perfume', 'jam'],
 } as const
+
+function shelf(shop: Workshop, first: string, second: string) {
+  return prizeKinds[shop].map((kind, i) => kind ? treasures[kind] : i === 0 ? first : second)
+}
+
+export const prizes = {
+  'flower-shop': shelf('flower-shop', 'Clover the garden rabbit', 'Poppy the seedling bear'),
+  'post-office': shelf('post-office', 'Pipkin the letter mouse', 'Captain Finch'),
+  'music-shop': shelf('music-shop', 'Aria the songbird', 'Solo the guitar cat'),
+  salon: shelf('salon', 'Pearl the powder puff', 'Velvet the bow cat'),
+}
 
 export const clue = {
   'flower-shop': [0, 4, 2],

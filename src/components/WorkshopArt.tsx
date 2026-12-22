@@ -1,21 +1,24 @@
+import { edible } from '../game/roomSecrets'
+import { TreasureArt } from './TreasureArt'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { clue, prizes } from '../game/workshops'
+import { clue, prizes, prizeKinds } from '../game/workshops'
 import type { Workshop } from '../game/workshops'
 import { useTouchTap } from './useTouchTap'
 
 export const petals = ['#eb8999', '#f2be5d', '#af96d6', '#f5d5a4', '#79bbb1', '#dd9578']
+export const floristPetals = ['#ff507f', '#ffc228', '#af70ff', '#fff2c5', '#35dcbb', '#ff854a']
 export const keyColors = ['#db7c80', '#e59d62', '#e7bf64', '#8cb486', '#6eacc0', '#9a98d2', '#bf8cb5', '#d97b9f']
 const gold = '#eab568'
 const ivory = '#fff2cf'
 
-export function Action({ x, y, label, width, height = width, act, children, item, pressed, doll, grab, className, drop }: {
+export function Action({ x, y, label, width, height = width, act, children, item, pressed, doll, food, grab, className, drop }: {
   x: number; y: number; label: string; width: number; height?: number; act?: () => void; children: ReactNode
-  item?: string; pressed?: boolean; doll?: boolean; grab?: boolean; className?: string; drop?: string
+  item?: string; pressed?: boolean; doll?: boolean; food?: boolean; grab?: boolean; className?: string; drop?: string
 }) {
   const tap = useTouchTap<SVGGElement>(() => act?.(), true)
   return <g transform={`translate(${x} ${y})`} role="button" tabIndex={0} aria-label={label} aria-pressed={pressed}
-    data-world-label={label} data-world-item={item} data-world-doll={doll || undefined} data-world-grab={doll || grab || undefined}
+    data-world-label={label} data-world-item={item} data-world-food={food || undefined} data-world-doll={doll || undefined} data-world-grab={doll || grab || undefined}
     data-world-drop={drop} className={`workshop-action ${className ?? ''}`} {...tap}
     onKeyDown={event => {
       if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
@@ -32,16 +35,17 @@ export function Star({ x = 0, y = 0, scale = 1, color = gold }) {
   return <path transform={`translate(${x} ${y}) scale(${scale})`} fill={color} d="M0-19 6-6 19-5 10 5 12 17 0 11-12 17-10 5-19-5-6-6Z" />
 }
 
-export function Blossom({ kind, size = 1 }: { kind: number; size?: number }) {
-  const color = petals[kind]
+export function Blossom({ kind, size = 1, florist = false }: { kind: number; size?: number; florist?: boolean }) {
+  const color = (florist ? floristPetals : petals)[kind]
   const count = [6, 12, 5, 8, 4, 7][kind]
-  return <g transform={`scale(${size})`} stroke="#a37367" strokeWidth="1.6">
+  return <g transform={`scale(${size})`} stroke={florist ? '#49332F' : '#a37367'} strokeWidth={florist ? 2.1 : 1.6}>
     {Array.from({ length: count }, (_, i) => <g key={i} transform={`rotate(${i * 360 / count})`}>
       <path d={kind === 2 || kind === 4 ? 'M0 0Q-26-16-12-27-4-33 0-24 4-33 12-27 26-16 0 0Z'
         : kind === 1 ? 'M0 0Q-16-22 0-33 16-22 0 0Z' : 'M0 0C-29-21-5-39 7-27Q22-15 0 0Z'} fill={color} />
+      {florist && <path d="M-5-10Q-2-25 0-16L4-10" fill="#9b363a" opacity=".23" stroke="none" />}
       <path d="M-3-12q-4-5-1-10" stroke="#fff4de" opacity=".65" strokeWidth="2.7" fill="none" />
     </g>)}
-    <circle r="12" fill={kind === 1 ? '#a57550' : '#f3c674'} />
+    <circle r="12" fill={florist ? (kind === 1 ? '#904a2f' : '#ffb82e') : (kind === 1 ? '#a57550' : '#f3c674')} />
     <path d="M-6-3q2-5 8-4" fill="none" stroke={ivory} strokeWidth="3" />
     <path d="M-4 3h.1M4 3h.1M0 7h.1" stroke="#a77450" strokeWidth="2.8" />
   </g>
@@ -58,24 +62,27 @@ export function BloomStem({ kind }: { kind: number }) {
   return <g>
     <path d="M0 35Q6 14 0-17" stroke="#5e8467" strokeWidth="5" fill="none" />
     <Leaf x={3} y={28} angle={-54} scale={.8} /><Leaf x={2} y={13} angle={57} scale={.68} />
-    <g transform="translate(0 -17)"><Blossom kind={kind} size={.94} /></g>
+    <g transform="translate(0 -17)"><Blossom florist kind={kind} size={.94} /></g>
   </g>
 }
 
-export function Planter({ kind, pot = '#cd8967', growth = 3 }: { kind: number; pot?: string; growth?: number }) {
+export function Planter({ kind, pot = '#f38966', growth = 3 }: { kind: number; pot?: string; growth?: number }) {
   return <g>
     <ellipse cy="54" rx="44" ry="7" fill="#704938" opacity=".19" stroke="none" />
-    <path d="M-35 8h70l-8 42q-27 10-54 0Z" fill={pot} />
+    <path d="M-35 8h70l-7 38q-1 10-28 10t-28-10Z" fill={pot} />
+    <path d="M-33 13h66l-6 34q-1 7-20 7 15-5 15-32l-54-3Z" fill="#8e3524" stroke="none" opacity=".25" />
+    <path d="M-22 27l2 10" fill="none" stroke="#fff4dd" opacity=".75" strokeWidth="5" />
     <path d="M-26 21q26 8 52 0M-20 44q20 6 40 0" fill="none" stroke={ivory} opacity=".64" />
     <rect x="-39" y="-1" width="78" height="16" rx="7" fill={pot} />
-    <ellipse cy="1" rx="34" ry="6" fill="#825a4a" />
+    <path d="M-30 9h59" stroke="#fff5d9" opacity=".75" />
+    <ellipse cy="1" rx="34" ry="6" fill="#694032" />
     {growth > 0 && <g transform={`translate(0 1) scale(${.4 + growth * .19})`}>
       <Leaf x={-2} y={2} angle={-61} /><Leaf x={0} y={2} angle={67} />
       <Leaf x={0} y={2} angle={-18} scale={1.16} />
       {growth >= 2 && <g transform="translate(0 -33)"><BloomStem kind={kind} /></g>}
       {growth === 3 && [-1,1].map((s,i) => <g key={s} transform={`rotate(${s*34}) translate(0 -22) scale(.68)`}><BloomStem kind={(kind+i+2)%6} /></g>)}
     </g>}
-    <g transform="translate(0 32)"><Blossom kind={3} size={.32} /></g>
+    <g transform="translate(0 32)"><Blossom florist kind={3} size={.32} /></g>
   </g>
 }
 
@@ -183,9 +190,10 @@ export function TreasureStage({ shop, found, open, toggle }: {
   shop: Workshop; found: number[]; open: boolean; toggle: () => void
 }) {
   const id = useId()
-  const color = { 'flower-shop': '#609681', 'music-shop': '#a45971', 'post-office': '#6686a2', salon: '#bf7d96' }[shop]
+  const color = { 'flower-shop': '#268D83', 'music-shop': '#a45971', 'post-office': '#6686a2', salon: '#bf7d96' }[shop]
   const sky = { 'flower-shop': '#76abb0', 'music-shop': '#58486d', 'post-office': '#83bed0', salon: '#996584' }[shop]
-  return <g strokeWidth="3" stroke="#79594f">
+  return <g strokeWidth="3" stroke={shop === 'flower-shop' ? '#49332F' : '#79594f'}>
+    {shop === 'flower-shop' && <rect x="-270" y="-88" width="540" height="211" rx="44" fill="#49332F" stroke="none" opacity=".14" />}
     <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor={sky} /><stop offset="1" stopColor="#f7ce9d" /></linearGradient></defs>
     <rect x="-265" y="-96" width="530" height="208" rx="40" fill={color} />
     <rect x="-254" y="-85" width="508" height="185" rx="32" fill={`url(#${id})`} stroke={gold} strokeWidth="5" />
@@ -197,12 +205,15 @@ export function TreasureStage({ shop, found, open, toggle }: {
     </g>)}
     <path d="M-250 75h500l19 14h-538Z" fill="#deab78" />
     <path d="M-257 94h514" stroke={ivory} strokeWidth="4" />
-    {open && prizes[shop].map((label,i) => <g key={label} transform={`translate(${(i-2)*93} 19)`}>
+    {open && prizes[shop].map((label,i) => {
+      const kind = prizeKinds[shop][i]
+      return <g key={label} transform={`translate(${(i-2)*93} 19)`}>
       <ellipse cy="54" rx="42" ry="8" fill={gold} />
-      {found.includes(i) ? <Action x={0} y={-2} width={89} height={119} label={label} item={'keepsake-' + i} doll className="prize">
-        <g transform="scale(1.08)"><Keepsake shop={shop} index={i} /></g>
+      {found.includes(i) ? <Action x={0} y={-2} width={89} height={119} label={label} item={'keepsake-' + i} grab doll={!kind} food={!!kind && edible(kind)} className="prize">
+        {kind ? <svg x="-43" y="-46" width="86" height="96"><TreasureArt kind={kind} /></svg>
+          : <g transform="scale(1.08)"><Keepsake shop={shop} index={i} /></g>}
       </Action> : <Star y={43} scale={.45} color={ivory} />}
-    </g>)}
+    </g>})}
     {!open && <Action x={0} y={3} width={496} height={160} label="Look behind the painted panel" act={toggle}>
       <rect x="-246" y="-81" width="492" height="160" rx="27" fill={color} />
       <rect x="-234" y="-69" width="468" height="137" rx="22" fill="none" stroke={ivory} strokeWidth="2" />
@@ -213,7 +224,7 @@ export function TreasureStage({ shop, found, open, toggle }: {
       </g>)}
       {clue[shop].map((n,i,seq) => <g key={i} transform={`translate(${(i-(seq.length-1)/2)*90} 0)`}>
         <circle r="36" fill="#fff2d5" stroke={gold} strokeWidth="4" />
-        {shop === 'flower-shop' ? <Blossom kind={n} size={.83} /> : shop === 'salon' ? <g transform="translate(0 6) scale(.55)"><Perfume index={n} /></g>
+        {shop === 'flower-shop' ? <Blossom florist kind={n} size={.83} /> : shop === 'salon' ? <g transform="translate(0 6) scale(.55)"><Perfume index={n} /></g>
           : shop === 'post-office' ? <text textAnchor="middle" y="15" fontFamily="Georgia" fontSize="48" fontWeight="bold" stroke="none" fill="#805844">{n+1}</text>
           : <g fill={keyColors[n]}><ellipse cx="-6" cy="13" rx="12" ry="9" /><path d="M4 14v-36l18 7v9L4-12" /></g>}
       </g>)}

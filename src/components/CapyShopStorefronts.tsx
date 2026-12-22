@@ -1,78 +1,85 @@
+import { BakeryAwning, BloomSign, DoughnutSign } from './ShopTrim'
 import type { CapyShopId } from '../game/globe'
 import { GardenFlower } from './BackyardRoom'
 import { ShopEnvelope, ShopMark, ShopPastry } from './CapyShopArt'
 import { PlayDrawing } from './DiscoveryArt'
 
-const OUTLINE = '#8d7564'
 const FLOWER_BOX_BLOOMS = [
-  [53, 336, '#e6bc9c'], [74, 331, '#d393a2'], [96, 345, '#f1d49a'],
-  [230, 340, '#e7c495'], [253, 327, '#d195ad'], [273, 339, '#e7acae'], [308, 339, '#f0d297'],
+  [53, 336, '#ffca38'], [74, 331, '#ff6196'], [96, 345, '#fff7cb'],
+  [230, 340, '#ffcf37'], [253, 327, '#b27aff'], [273, 339, '#ff708a'], [308, 339, '#ffd437'],
 ] as const
 
 function Bakery() {
   return <>
-    <path d="M53 347V186h261l55 24v115l-54 26Z" fill="#d8a783" stroke={OUTLINE} strokeWidth="2.4" />
-    <path d="M316 197l53 13v114l-53 26Z" fill="#ba886f" />
-    <path d="M53 314h263v35H53Z" fill="#c39073" />
+    <path d="M53 347V186h261l55 24v115l-54 26Z" fill="#ffdfbd" stroke="#49332F" strokeWidth="2.4" />
+    <path d="M316 197l53 13v114l-53 26Z" fill="#d98b80" />
+    <path d="M53 314h263v35H53Z" fill="#E85D78" />
     <path d="M54 210h259M54 227h259m-260 89h263m-262 17h263m8-99 38-14m-38 37 38-14m-38 37 38-14m-38 37 38-14M71 212v14m19 92v15m25-16v14m179-107v13m-14 78v15m-140-119v13" fill="none" stroke="#a87562" strokeWidth="1.35" opacity=".65" />
-    <path d="M32 201V179q15-56 76-65h194q48 18 74 70l-16 22Z" fill="#a56855" stroke="#95614f" strokeWidth="2.8" />
-    <path d="M32 194v-15q15-56 76-65h170q39 15 62 79Z" fill="#c88064" stroke="#a86855" strokeWidth="2.5" />
-    <path d="M41 168q123-8 281 0M49 153q111-8 262 0m-244-16q111-7 227 0m-247 48q116-5 281 0m-226-48-7 15m67-15-3 15m75-16 3 15m-161 17-5 15m61-16-2 16m82-16 3 16m65-15 7 15" fill="none" stroke="#f0b08a" strokeWidth="2" opacity=".53" />
-    <path d="M84 128V56h53v66m-2-65 16-8v66l-16 8" fill="#b9826b" stroke={OUTLINE} strokeWidth="2.6" />
+    <path d="M32 201V179q15-56 76-65h194q48 18 74 70l-16 22Z" fill="#ad3759" stroke="#49332F" strokeWidth="2.8" />
+    <path d="M32 194v-15q15-56 76-65h170q39 15 62 79Z" fill="#E85D78" stroke="#49332F" strokeWidth="2.5" />
+    <path d="M41 168q123-8 281 0M49 153q111-8 262 0m-244-16q111-7 227 0m-247 48q116-5 281 0m-226-48-7 15m67-15-3 15m75-16 3 15m-161 17-5 15m61-16-2 16m82-16 3 16m65-15 7 15" fill="none" stroke="#ffb5b1" strokeWidth="2" opacity=".53" />
+    <path d="M84 128V56h53v66m-2-65 16-8v66l-16 8" fill="#ce6a5e" stroke="#49332F" strokeWidth="2.6" />
     <path d="M84 78h51M84 98h51m-28-18v16m12 2v20" fill="none" stroke="#96634f" strokeWidth="1.8" />
-    <path d="M76 49q2-8 11-8h55q7 0 8 8v14H76Z" fill="#dba082" stroke="#9d705c" strokeWidth="2.8" />
+    <path d="M76 49q2-8 11-8h55q7 0 8 8v14H76Z" fill="#FFF1D6" stroke="#9d705c" strokeWidth="2.8" />
     <path d="M83 49h58" stroke="#f2bf9f" strokeWidth="2" />
-    <rect x="31" y="188" width="315" height="21" rx="8" fill="#ac6b59" stroke="#94604e" strokeWidth="2.4" />
+    <rect x="31" y="188" width="315" height="21" rx="8" fill="#ad3656" stroke="#49332F" strokeWidth="2.4" />
     <path d="M43 196h288" stroke="#e9a689" strokeWidth="2.5" opacity=".73" />
-    <path d="M80 307v-66q0-29 26-34h88q25 3 28 34v66Z" fill="#f1d5a3" stroke="#9f7553" strokeWidth="5" />
-    <path d="M88 248q64-15 126 0v50H88Z" fill="#c69d74" />
-    <path d="M87 269h126m-126 28h126" stroke="#9c7258" strokeWidth="3" />
+    <path d="M80 307v-66q0-29 26-34h88q25 3 28 34v66Z" fill="#f1d5a3" stroke="#49332F" strokeWidth="5" />
+    <path d="M88 248q64-15 126 0v50H88Z" fill="#ffdfb4" />
+    <path d="M87 269h126m-126 28h126" stroke="#fff6e2" strokeWidth="3" />
     <g transform="translate(113 254) scale(.59)"><ShopPastry kind={0} /></g>
     <g transform="translate(161 253) scale(.56)"><ShopPastry kind={1} /></g>
     <g transform="translate(188 284) scale(.52)"><ShopPastry kind={2} /></g>
     <g transform="translate(127 282) scale(.53)"><ShopPastry kind={0} /></g>
     <path d="M92 249l36-34m41 46 34-36m-8 48 17-17" fill="none" stroke="#fff0d2" strokeWidth="4.4" opacity=".58" />
-    <path d="M74 303h155v13H74Z" fill="#e7b584" stroke="#a97c57" strokeWidth="2.6" />
-    <path d="M236 349v-90q0-25 29-25 30 0 30 25v90Z" fill="#9d6958" stroke="#855f53" strokeWidth="3" />
-    <path d="M243 347v-87q0-18 22-18 23 0 23 18v87Z" fill="#d1a276" />
-    <path d="M253 260v86m13-88v88m12-82v83" stroke="#aa7b60" strokeWidth="1.6" />
-    <rect x="252" y="254" width="25" height="30" rx="8" fill="#f6d6a4" stroke="#a67561" strokeWidth="2" />
+    <path d="M74 303h155v13H74Z" fill="#FFF1D6" stroke="#49332F" strokeWidth="2.6" />
+    <path d="M236 349v-90q0-25 29-25 30 0 30 25v90Z" fill="#8e3348" stroke="#49332F" strokeWidth="3" />
+    <path d="M243 347v-87q0-18 22-18 23 0 23 18v87Z" fill="#E85D78" />
+    <path d="M253 260v86m13-88v88m12-82v83" stroke="#af3c51" strokeWidth="1.6" />
+    <rect x="252" y="254" width="25" height="30" rx="8" fill="#f6d6a4" stroke="#49332F" strokeWidth="2" />
+    <path d="M256 268l10-10m-1 19 8-9" stroke="#fff9d6" strokeWidth="3" />
     <circle cx="279" cy="309" r="4" fill="#f1cf85" stroke="#9d7256" />
     <path d="M232 347h66l10 12h-85Z" fill="#caa688" stroke="#aa8c72" strokeWidth="2" />
-    <g transform="translate(240 147) rotate(-8) scale(1.25)"><ShopPastry kind={0} /></g>
+    <g transform="translate(232 133) rotate(-10)"><DoughnutSign /></g>
+    <BakeryAwning x={33} y={196} width={307} height={35} stripes={11} inset={16} />
     <path d="M37 340q2-23 18-23t20 23Z" fill="#8aa476" />
-    <path d="M34 337h44l-7 18H41Z" fill="#bd9276" stroke="#99765f" strokeWidth="2" />
-    <g transform="translate(58 321) scale(.64)"><GardenFlower petal="#efd9a2" /></g>
+    <path d="M34 337h44l-7 18H41Z" fill="#E85D78" stroke="#49332F" strokeWidth="2" />
+    <g transform="translate(56 321) scale(.86)"><GardenFlower petal="#fff1ad" /></g>
   </>
 }
 
 function FlowerShop() {
   return <>
-    <path d="m293 162 79 42v128l-75 24Z" fill="#92b8ad" stroke="#6c9484" strokeWidth="2.6" />
-    <path d="M306 214 364 228v87l-58 21Z" fill="#bdcfc0" stroke="#7c9d8c" strokeWidth="2.4" />
+    <path d="m293 162 79 42v128l-75 24Z" fill="#21786c" stroke="#49332F" strokeWidth="2.6" />
+    <path d="M306 214 364 228v87l-58 21Z" fill="#9edada" stroke="#49332F" strokeWidth="2.4" />
     <path d="M335 222v104m-31-15 63-13m-52-48 38-14" stroke="#edf0ce" strokeWidth="2.8" opacity=".72" />
-    <path d="M21 343V218Q23 97 158 91q141-5 149 127v125Z" fill="#aacdc0" stroke="#709d8d" strokeWidth="4.8" />
-    <path d="M32 333V222q2-109 128-117 128-2 135 117v111Z" fill="#c7ded0" stroke="#9bbda9" strokeWidth="2" />
-    <path d="M35 305q18-45 43-16 15-49 45-18 32-39 60 8 18-30 47 7 40-46 65 16v31H35Z" fill="#9bb68e" opacity=".79" />
+    <path d="M21 343V218Q23 97 158 91q141-5 149 127v125Z" fill="#268D83" stroke="#49332F" strokeWidth="4.8" />
+    <path d="M32 333V222q2-109 128-117 128-2 135 117v111Z" fill="#baf0e3" stroke="#67cbba" strokeWidth="2" />
+    <path d="M35 305q18-45 43-16 15-49 45-18 32-39 60 8 18-30 47 7 40-46 65 16v31H35Z" fill="#74b669" opacity=".79" />
+    {[86,232].map((x,i) => <g key={x} transform={`translate(${x} 191)`} stroke="#49332F" strokeWidth="2.4">
+      <path d="M0-46v15L-18 0h36L0-31" fill="none" />
+      <path d="M-20 0Q-5-8 19 0L13 14Q0 19-13 14Z" fill="#fb976a" />
+      <path d="M-12 4h23" stroke="#ffefa2" />
+      <path d="M-25 6Q-26-9-14-8-15-22 3-13 16-22 16-9 29-8 24 11L14 0Q0 6-12-1Z" fill="#83c669" />
+      <g transform="translate(-7 -10) scale(.7)"><GardenFlower petal={i ? '#ffbf3c' : '#ff6599'} /></g>
+      <g transform="translate(10 -4) scale(.62)"><GardenFlower petal="#fff4cc" /></g>
+    </g>)}
     <path d="M55 195q40-54 102-68m24-3 23 5m23 18 23 16M42 241l39-27m145 17 44-36" fill="none" stroke="#f1efcf" strokeWidth="5" opacity=".8" />
-    <path d="M26 217h278m-280 66h280m-273 41h266M160 92v240M89 114q-27 47-29 117v103m158-226q33 52 32 124v101" fill="none" stroke="#799f8d" strokeWidth="4.8" />
+    <path d="M26 217h278m-280 66h280m-273 41h266M160 92v240M89 114q-27 47-29 117v103m158-226q33 52 32 124v101" fill="none" stroke="#268D83" strokeWidth="4.8" />
     <path d="M26 213h278m-274 108h266" stroke="#f1edcb" strokeWidth="1.8" opacity=".83" />
-    <path d="M113 351V230q0-27 48-27 47 0 47 27v121Z" fill="#82a797" stroke="#638b7d" strokeWidth="3.2" />
-    <path d="M123 341V231q0-20 38-20 37 0 37 20v110Z" fill="#dce8c4" stroke="#739c86" strokeWidth="2.4" />
-    <path d="M125 237h72v56h-72Z" fill="#b6d4c4" />
-    <path d="M160 210v131m-34-64h71" fill="none" stroke="#82a38c" strokeWidth="3" />
-    <path d="M134 300h18v34h-18Zm32 0h24v34h-24Z" fill="#bccda7" stroke="#91aa8a" strokeWidth="1.4" />
+    <path d="M113 351V230q0-27 48-27 47 0 47 27v121Z" fill="#268D83" stroke="#49332F" strokeWidth="3.2" />
+    <path d="M123 341V231q0-20 38-20 37 0 37 20v110Z" fill="#ffefc2" stroke="#49332F" strokeWidth="2.4" />
+    <path d="M125 237h72v56h-72Z" fill="#90deda" />
+    <path d="M130 256l13-14m29 26 18-20" stroke="#fff9d6" strokeWidth="4" opacity=".75" />
+    <path d="M160 210v131m-34-64h71" fill="none" stroke="#186c67" strokeWidth="3" />
+    <path d="M134 300h18v34h-18Zm32 0h24v34h-24Z" fill="#6ec5aa" stroke="#268D83" strokeWidth="1.4" />
     <circle cx="151" cy="293" r="3" fill="#dbaa6c" /><circle cx="171" cy="293" r="3" fill="#dbaa6c" />
     <path d="M111 346h101l10 13H101Z" fill="#c8bd98" stroke="#9c9b7d" strokeWidth="2" />
-    <path d="M38 348h74l-7 15H43Zm177 0h112l-8 17H224Z" fill="#bc9874" stroke="#958365" strokeWidth="2" />
-    <path d="M42 349q14-23 21-9 14-20 24-4 13-8 23 13m106-1q14-24 33-12 10-27 24-8 16-11 28 5 17-5 24 16" fill="#8ba574" />
+    <path d="M38 348h74l-7 15H43Zm177 0h112l-8 17H224Z" fill="#268D83" stroke="#49332F" strokeWidth="2" />
+    <path d="M42 349q14-23 21-9 14-20 24-4 13-8 23 13m106-1q14-24 33-12 10-27 24-8 16-11 28 5 17-5 24 16" fill="#599955" />
     {FLOWER_BOX_BLOOMS.map(([x, y, petal]) =>
-      <g key={x} transform={`translate(${x} ${y}) scale(.68)`}><GardenFlower petal={petal} /></g>)}
-    <g transform="translate(162 104)">
-      <circle r="30" fill="#f2e7c4" stroke="#789f8f" strokeWidth="3.4" />
-      <circle r="24" fill="none" stroke="#fff5d9" strokeWidth="2" />
-      <g transform="scale(1.72)"><GardenFlower petal="#da9ba9" /></g>
-    </g>
+      <g key={x} transform={`translate(${x} ${y}) scale(.91)`}><GardenFlower petal={petal} /></g>)}
+    <g transform="translate(162 104) scale(.77)"><BloomSign /></g>
   </>
 }
 

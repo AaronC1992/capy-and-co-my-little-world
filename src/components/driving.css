@@ -1,0 +1,139 @@
+.world-street[data-seated=true] ~ .world-item-controls,
+.world-street[data-seated=true] .world-scene { display: none; }
+.windshield {
+  --key: clamp(52px,min(9.5cqw,15cqh),110px);
+  --wheel: min(25cqw,32cqh);
+  --space: clamp(7px,1.2cqw,22px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#83d6f6,#fcefd4 39%);
+  color: #49332f;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  isolation: isolate;
+}
+.windshield[data-phase=dusk] { background: linear-gradient(#ec94a0,#ffe5a8 39%); }
+.windshield[data-phase=night] { background: linear-gradient(#27345f,#856fa6 38%); }
+.drive-road,.drive-frame,.drive-hills { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.drive-hills { height: 37%; }
+.windshield[data-phase=night]::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(ellipse 40% 28% at 50% 67%,#fff8bf22, #2c2a6359 83%,#1a255978);
+  pointer-events: none;
+}
+.drive-frame,.drive-gauge { z-index: 2; }
+.drive-gauge { position:absolute; width:calc(var(--wheel)*.82); bottom:17.2cqh; left:50%; translate:-50% 0; pointer-events:none; }
+.windshield button {
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  padding: 0;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.windshield button:focus-visible { outline: 4px solid #fff9d9; outline-offset:4px; }
+.windshield button:active { transform:none; }
+.windshield button svg { width:100%; height:100%; pointer-events:none; }
+.drive-horn {
+  position:absolute;
+  left:50%; bottom:calc(20cqh - var(--wheel));
+  translate:-50% 0;
+  width:var(--wheel); aspect-ratio:1;
+  border-radius:50%; background:none; z-index:3;
+}
+.windshield .drive-horn:active { scale:.97; }
+.drive-bank {
+  z-index:3; position:absolute; display:flex; gap:var(--space);
+  bottom:max(var(--hud-bottom),2.4cqh);
+}
+.drive-steering { left:max(var(--hud-left),3cqw); }
+.drive-pedals { right:max(var(--hud-right),3cqw); }
+.windshield .drive-key, .windshield .drive-link {
+  border: clamp(2px,.34cqh,4px) solid #51372e;
+  background: linear-gradient(#fffdf2,#ffdfa7);
+  box-shadow: inset 0 3px #ffffff8c, inset 0 -5px #73321930, 0 4px #49332f, 0 7px 10px #3a273733;
+}
+.windshield .drive-key {
+  width:var(--key);
+  height:var(--key);
+  border-radius:34%;
+  padding:calc(var(--key)*.115);
+}
+.windshield .drive-key[data-pedal=left], .windshield .drive-key[data-pedal=right] { background:linear-gradient(#ffdb63,#ff9d38); }
+.windshield .drive-key[data-pedal=gas] { background:linear-gradient(#86ecc6,#23ad89); border-radius:45% 45% 30% 30%; }
+.windshield .drive-key[data-pedal=brake] { background:linear-gradient(#ff9386,#ed5869); }
+.windshield :is(.drive-key,.drive-link):is([data-held],:active) {
+  translate:0 3px;
+  box-shadow:inset 0 5px #73321947,0 1px #49332f;
+}
+.windshield :is(.drive-around,.drive-exit) {
+  position:absolute;
+  z-index:3;
+  bottom: max(var(--hud-bottom),3.6cqh);
+  width:max(46px,var(--key)*.78); height:max(46px,var(--key)*.78);
+  border-radius:50%; padding:calc(var(--key)*.075);
+}
+.drive-around { right:calc(50% + var(--wheel)*.54); }
+.drive-exit { left:calc(50% + var(--wheel)*.54); }
+.drive-signs {
+  position:absolute; top:var(--hud-top); left:50%; translate:-50% 0;
+  z-index:3;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  max-width:calc(100% - 244px);
+  font-weight:800; font-size:clamp(.8rem,1.47cqw,1.2rem);
+}
+.drive-name,.windshield .drive-link {
+  display:flex; align-items:center; gap:9px;
+  padding:6px 14px; min-height:50px;
+  border-radius:20px;
+  white-space:nowrap;
+}
+.drive-name { color:#fff; border:3px solid #fff6d9; box-shadow:0 3px #49332f,0 5px 11px #49332f44; }
+.drive-name span { background:#fff9df; color:#49332f; border-radius:13px; padding:5px 10px; }
+.drive-name i { font-style:normal; }
+.windshield .drive-link { font:inherit; }
+.windshield .drive-link svg,.drive-park b { width:34px; height:34px; }
+.drive-park b { border-radius:10px; display:grid; place-items:center; background:#3272b0; color:white; font-size:1.3rem; }
+.drive-pop,.drive-stars {
+  position:absolute; z-index:3; left:50%; bottom:40%; translate:-50% 0;
+  text-align:center; pointer-events:none; font-weight:900;
+}
+.drive-pop:not(:empty) { font-size:clamp(17px,3cqh,28px); background:#fff7dc; padding:10px 20px; border:3px solid #49332f; border-radius:22px; }
+.drive-stars { display:none; color:#ffe96e; font-size:clamp(32px,7cqh,66px); -webkit-text-stroke:2px #82401f; }
+.drive-stars i { display:inline-block; translate:0 .36em; margin-inline:.32em; font-size:.72em; }
+.windshield[data-bump] .drive-stars { display:block; }
+@media (prefers-reduced-motion:no-preference) {
+  .world-game[data-low-power=false] .windshield[data-bump] .drive-stars { animation:drive-bounce .65s ease-out both; }
+  @keyframes drive-bounce {
+    from { transform:translateY(4cqh) scale(.5); }
+    42% { transform:translateY(-5cqh) rotate(7deg); }
+    to { transform:translateY(-6cqh); opacity:0; }
+  }
+}
+@media (max-width:850px), (max-height:500px) {
+  .drive-signs { max-width:calc(100% - 144px); gap:5px; }
+  .drive-name,.windshield .drive-link { min-height:45px; padding:4px 9px; gap:5px; }
+  .drive-name span { padding:5px; }
+  .drive-link svg { max-width:26px; }
+}
+@media (max-width:600px) {
+  .drive-signs:has(button) .drive-name span { display:none; }
+  .drive-steering { left:var(--hud-left); }
+  .drive-pedals { right:var(--hud-right); }
+}
+@media (max-width:495px), (orientation:portrait) {
+  .drive-signs { flex-direction:column; }
+  .drive-name span { display:none; }
+  .windshield :is(.drive-around,.drive-exit) { bottom:calc(var(--hud-bottom) + var(--key) + 14px); }
+  .drive-around { left: var(--hud-left); }
+  .drive-exit { right: var(--hud-right); left:auto; }
+  .windshield { --wheel:min(35cqw,32cqh); }
+  .drive-horn { bottom:0; }
+}

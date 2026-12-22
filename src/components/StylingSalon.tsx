@@ -1,3 +1,5 @@
+import { salonWashOffset } from '../game/shopLayout'
+import { SalonSpa } from './ShopScenes'
 import type { OutsideConditions } from '../game/weather'
 import { SprayCaddy } from './BathroomRoom'
 import { WeatherWindow } from './OutsideArt'
@@ -124,15 +126,16 @@ export function StylingSalon({ outside }: { outside: OutsideConditions }) {
       <pattern id="salon-floor" width="154" height="60" patternUnits="userSpaceOnUse"><rect width="154" height="60" fill="#ead6be" /><path d="M0 0h77v30H0Zm77 30h77v30H77Z" fill="#caadb8" /><path d="M0 0h154M0 30h154M0 0v60m77-60v60" stroke="#ae8e97" strokeWidth="1.2" opacity=".45" /></pattern>
       <clipPath id="salon-window-arch"><rect x="331" y="66" width="358" height="262" rx="84" /></clipPath>
     </defs>
-    <rect width="1520" height="413" fill="url(#salon-wall)" />
-    <rect width="1520" height="316" fill="url(#salon-wallpaper)" />
-    <rect y="314" width="1520" height="99" fill="#bb93a9" />
-    {Array.from({ length: 16 }, (_, index) => <rect key={index} x={index * 97 + 10} y="334" width="77" height="64" rx="7" fill="none" stroke="#a27892" strokeWidth="2" />)}
-    <path d="M0 313h1520m-1520 99h1520" stroke="#9f778f" strokeWidth="9" />
-    <path d="M0 311h1520" stroke="#eac8c7" strokeWidth="3" />
-    <rect y="416" width="1520" height="104" fill="url(#salon-floor)" />
+    <rect width="1900" height="413" fill="url(#salon-wall)" />
+    <rect width="1900" height="316" fill="url(#salon-wallpaper)" />
+    <rect y="314" width="1900" height="99" fill="#bb93a9" />
+    {Array.from({ length: 20 }, (_, index) => <rect key={index} x={index * 97 + 10} y="334" width="77" height="64" rx="7" fill="none" stroke="#a27892" strokeWidth="2" />)}
+    <path d="M0 313h1900m-1900 99h1900" stroke="#9f778f" strokeWidth="9" />
+    <path d="M0 311h1900" stroke="#eac8c7" strokeWidth="3" />
+    <rect y="416" width="1900" height="104" fill="url(#salon-floor)" />
     <ellipse cx="940" cy="473" rx="279" ry="32" fill="#9e7089" /><ellipse cx="940" cy="472" rx="263" ry="24" fill="none" stroke="#f0cfb1" strokeWidth="2.3" strokeDasharray="5 7" />
-    <ProductShelf /><FrontWindow outside={outside} /><StylingStation /><WashCorner />
-    <Pendant x={190} /><Pendant x={763} /><Pendant x={1274} />
+    <ProductShelf /><FrontWindow outside={outside} /><StylingStation /><SalonSpa />
+    <g transform={`translate(${salonWashOffset} 0)`}><WashCorner /></g>
+    <Pendant x={190} /><Pendant x={763} /><Pendant x={1595} />
   </g>
 }

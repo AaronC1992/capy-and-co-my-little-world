@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { addDecorCopy, copiedPieces, copySource, decorCount, dragDecorHandle, itemScale, MAX_PER_ITEM, MIN_SCALE, MAX_SCALE, resizeDecorItem, addExtraDecor, clampItem, editDecorItem, extraDecorPiece, EXTRA_CATALOG, FLOORS, FURNITURE, GARDEN_DECOR, isItemRemoved, itemAppearance, itemOffset, PAINTS, placeDecorItem, roomCatalog, swapFurniture, WALLPAPERS, WILLOW_HOME_ID } from '../game/worldDecor'
-import type { DecoratableRoom, DecorDesign, DecorItem, ExtraKind, ResizeDirection, RoomDecor } from '../game/worldDecor'
+import { addDecorCopy, copiedPieces, copySource, decorCatalog, decorCount, dragDecorHandle, itemScale, MAX_PER_ITEM, MIN_SCALE, MAX_SCALE, resizeDecorItem, addExtraDecor, clampItem, editDecorItem, extraDecorPiece, EXTRA_CATALOG, FLOORS, FURNITURE, GARDEN_DECOR, isItemRemoved, itemAppearance, itemOffset, PAINTS, placeDecorItem, roomCatalog, swapFurniture, wallDesign, WALLPAPERS, WILLOW_HOME_ID } from '../game/worldDecor'
+import type { CatalogEntry, DecoratableRoom, DecorDesign, DecorItem, ExtraKind, ResizeDirection, RoomDecor } from '../game/worldDecor'
 import type { OutsideConditions } from '../game/weather'
 import { Icon } from './Icon'
 import { FLOOR_COLORS, PAINT_COLORS } from './RoomFinishes'
@@ -25,7 +25,7 @@ interface Drag {
   scroll: number
   stopEdge?: () => void
 }
-type Placement = { piece: DecorItem; extra?: ExtraKind; copy: boolean; position: Point; direct?: boolean }
+type Placement = CatalogEntry & { copy: boolean; position: Point; direct?: boolean }
 type PlacementDrag = { start: Point; client: Point; stop?: () => void }
 const HANDLES = [
   ['top left', -1, -1], ['top', 0, -1], ['top right', 1, -1],
@@ -58,9 +58,7 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
 }) {
   const originals = roomCatalog(homeId, room)
   const pieces = [...originals, ...copiedPieces(decor), ...(decor.extras ?? []).map(({ id, kind }) => extraDecorPiece(kind, id))]
-  const templates = inventory.map(kind => ({ kind, piece: extraDecorPiece(kind) }))
-  const catalog = [...templates.map(({ piece }) => piece), ...originals]
-  const roomPieceIds = new Set(pieces.map(piece => piece.id))
+  const catalog = useMemo(() => decorCatalog(homeId, room, inventory), [homeId, room, inventory])
   const [selectedId, setSelected] = useState<string | null>(null)
   const [preview, setPreview] = useState<RoomDecor | null>(null)
   const [placement, setPlacement] = useState<Placement | null>(null)
@@ -81,13 +79,14 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
   }, [])
   const visible = pieces.filter(piece => !isItemRemoved(decor, piece.id))
   const selected = pieces.find(piece => piece.id === selectedId)
-  const sourceId = selectedId && (copySource(selectedId) ?? selectedId)
-  const templateKind = (id?: string) => templates.find(entry => entry.piece.id === id)?.kind
-  const extraKind = (id: string) => templateKind(id) ?? decor.extras?.find(extra => extra.id === id)?.kind
-  const appearance = (layout: RoomDecor, piece: DecorItem) => itemAppearance(layout, piece.id)
+  const selectedKind = decor.extras?.find(extra => extra.id === selectedId)?.kind
+  const sourceId = selectedKind ? EXTRA_CATALOG[selectedKind].id : selectedId && (copySource(selectedId) ?? selectedId)
+  const selectedDesign = selected && itemAppearance(decor, selected.id).design
+  const selectedEntry = catalog.find(entry => entry.piece.id === sourceId && entry.design === selectedDesign)
+  const sourceEntry = selectedEntry ?? catalog.find(entry => entry.piece.id === sourceId)
+  const selectedSource = sourceEntry?.piece
   const offset = (layout: RoomDecor, piece: DecorItem) => itemOffset(layout, piece.id)
-  const selectedKind = selected && extraKind(selected.id)
-  const selectedSource = catalog.find(piece => piece.id === (selectedKind ? EXTRA_CATALOG[selectedKind].id : sourceId))
+  const wallOption = selectedSource && wallDesign(selectedSource.id)
   const selectedCount = selected ? decorCount(decor, selected, selectedKind) : 0
   const liveDecor = preview ?? decor
   // Moving a catalog preview should only redraw the preview, not the whole illustrated room.
@@ -100,7 +99,7 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
   const smallest = Math.min(widthScale, heightScale)
   const widthLabel = Math.round(widthScale * 100) + '%'
   const heightLabel = Math.round(heightScale * 100) + '%'
-  const placed = selected && roomPieceIds.has(selected.id) && !isItemRemoved(decor, selected.id)
+  const placed = selected && !isItemRemoved(decor, selected.id)
   const toggleCatalog = useTouchTap(() => {
     suppressClick.current = true
     stopPlacing()
@@ -108,7 +107,9 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     setCatalogOpen(open => !open)
   })
   const addAnother = useTouchTap(() => {
-    if (selectedSource && selectedCount < MAX_PER_ITEM) chooseCatalogItem(selectedSource, true)
+    if (sourceEntry && selectedDesign && selectedCount < MAX_PER_ITEM) {
+      chooseCatalogItem({ ...sourceEntry, design: selectedDesign }, true)
+    }
   })
   const shrink = useTouchTap(() => resize(scale - .1))
   const enlarge = useTouchTap(() => resize(scale + .1))
@@ -194,12 +195,12 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     place(piece, { x: current.x + x, y: current.y + y })
   }
 
-  function chooseCatalogItem(piece: DecorItem, another = false) {
+  function chooseCatalogItem(entry: CatalogEntry, another = false) {
     suppressClick.current = true
-    select(piece)
-    const extra = templateKind(piece.id)
+    const { piece, extra, design } = entry
     const copy = !extra && !isItemRemoved(decor, piece.id)
-    if (copy && !another) {
+    if (copy && !another && itemAppearance(decor, piece.id).design === design) {
+      select(piece)
       // A placed item may be on screen but hidden under the catalog. Leave room for its grips.
       requestAnimationFrame(() => {
         const view = roomViewOf(scene.current)
@@ -222,7 +223,7 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     const position = (extra || copy) && view ? atPointer(piece, view.left + view.width / 2,
       view.top + view.height * (piece.surface === 'floor' ? .66 : .32))
       : clampItem(piece, offset(decor, piece))
-    setPlacement({ piece, extra, copy, position })
+    setPlacement({ ...entry, copy, position })
     setCatalogOpen(false)
     requestAnimationFrame(() => {
       placeTarget.current?.focus({ preventScroll: true })
@@ -241,18 +242,18 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
 
   function placeFromCatalog(target: Placement, position = target.position) {
     if (target.extra || target.copy) {
-      const added = target.extra ? addExtraDecor(decor, target.extra, 'original', position)
-        : addDecorCopy(decor, target.piece, position)
+      const added = target.extra ? addExtraDecor(decor, target.extra, target.design, position)
+        : addDecorCopy(decor, target.piece, position, target.design)
       if (!added) return
       onChange(added.decor)
       setSelected(added.id)
     } else {
-      onChange(placeDecorItem(decor, target.piece, position))
+      onChange(placeDecorItem(decor, target.piece, position, target.design))
       setSelected(target.piece.id)
     }
     setPlacement(null)
     setCatalogOpen(true)
-    setMessage(`${target.piece.label} placed.`)
+    setMessage(`${target.label} placed.`)
   }
 
   function cancelPlacement() {
@@ -275,11 +276,11 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     onChange(resizeDecorItem(decor, selected, widthScale * factor, heightScale * factor))
   }
 
-  function beginCatalogDrag(piece: DecorItem, start: Point): CatalogDrag | null {
+  function beginCatalogDrag(entry: CatalogEntry, start: Point): CatalogDrag | null {
     const view = roomViewOf(scene.current)
     const bounds = panel.current?.getBoundingClientRect()
     if (!view || !bounds || drag.current || placementDrag.current) return null
-    const extra = templateKind(piece.id)
+    const { piece, extra } = entry
     const copy = !extra && !isItemRemoved(decor, piece.id)
     if (decorCount(decor, piece, extra) >= MAX_PER_ITEM) {
       setMessage(`All ${MAX_PER_ITEM} are here! Put one away to add another.`)
@@ -288,7 +289,7 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     const current: PlacementDrag = { start, client: start }
     placementDrag.current = current
     const target = (point: Point) => ({
-      piece, extra, copy, direct: true, position: atPointer(piece, point.x, point.y),
+      ...entry, copy, direct: true, position: atPointer(piece, point.x, point.y),
     })
     const canDrop = (point: Point) => !inside(bounds, point) && inside(view.getBoundingClientRect(), point)
     function update(point: Point) {
@@ -386,9 +387,9 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
       </div>}
       {placement && <>
         <div ref={ghost} className="decor-ghost" aria-hidden="true" style={boxStyle(placement.piece, placement.position)}>
-          <DecorThumbnail preview piece={placement.piece} design={appearance(decor, placement.piece).design} extra={placement.extra} />
+          <DecorThumbnail preview piece={placement.piece} design={placement.design} extra={placement.extra} />
         </div>
-        {!placement.direct && <button ref={placeTarget} className="decor-place-target" aria-label={`Place ${placement.piece.label.toLowerCase()} here`}
+        {!placement.direct && <button ref={placeTarget} className="decor-place-target" aria-label={`Place ${placement.label.toLowerCase()} here`}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape" type="button"
           onPointerDown={beginPlacement}
           onPointerCancel={stopPlacing}
@@ -413,7 +414,7 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     </div>} />
     <div className="decor-placement-info">
       <p className="scene-caption decor-status" role="status">
-        {placement?.direct ? 'Drop in the room' : placement ? `Tap the room to place ${placement.piece.label.toLowerCase()}.`
+        {placement?.direct ? 'Drop in the room' : placement ? `Tap the room to place ${placement.label.toLowerCase()}.`
           : preview && drag.current?.handle ? `${widthLabel} × ${heightLabel}` : message}
       </p>
       {placement && !placement.direct && <button className="world-button" type="button" onClick={cancelPlacement}>Cancel placement</button>}
@@ -424,19 +425,24 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
     <div ref={panel} className="decor-catalog" data-dragging={Boolean(preview)} data-pulling={Boolean(placement?.direct)} id={catalogId} hidden={!catalogOpen}>
       <div className="decor-catalog-heading"><h2 className="decor-catalog-title">Catalog</h2><span>Drag or tap to place</span></div>
       <div className="decor-shelf" role="group" aria-label="Catalog items">
-        {catalog.map(piece => {
-          const instance = roomPieceIds.has(piece.id)
-          const count = decorCount(decor, piece, extraKind(piece.id))
-          return <CatalogCard key={piece.id} piece={piece} selected={piece.id === selectedSource?.id || piece.id === selectedId}
-            count={count}
-            design={appearance(decor, piece).design} extra={extraKind(piece.id)}
-            note={instance ? isItemRemoved(decor, piece.id) ? 'Stored' : 'Placed' : undefined}
-            onPick={() => chooseCatalogItem(piece)} onDragStart={point => beginCatalogDrag(piece, point)} />
+        {catalog.map(entry => {
+          const { piece, design, extra } = entry
+          const note = extra || itemAppearance(decor, piece.id).design !== design ? undefined
+            : isItemRemoved(decor, piece.id) ? 'Stored' : 'Placed'
+          return <CatalogCard key={entry.key} entry={entry} selected={selectedEntry === entry}
+            count={decorCount(decor, piece, extra, design)} note={note}
+            onPick={() => chooseCatalogItem(entry)} onDragStart={point => beginCatalogDrag(entry, point)} />
         })}
       </div>
       {selected && placed && <section className="decor-controls" aria-label={`Edit ${selected.label.toLowerCase()}`}>
+        {selectedSource && wallOption && <div className="decor-designs" role="group" aria-label={selected.label + ' design'}>
+          {[{ id: 'original', label: wallOption.original } as const, wallOption].map(option =>
+            <DesignButton key={option.id} piece={selectedSource} design={option.id} label={option.label}
+              active={selectedDesign === option.id}
+              onPick={() => onChange(editDecorItem(decor, selected, { design: option.id }))} />)}
+        </div>}
         <div className="decor-selection">
-          <h3>{selected.label}</h3>
+          <h3>{selectedEntry?.label ?? selected.label}</h3>
           <div className="decor-size" role="group" aria-label="Size">
             <button className="world-button" type="button" aria-label="Make smaller" disabled={smallest <= MIN_SCALE} {...shrink}>−</button>
             <input type="range" aria-label="Item size" min={Math.min(MAX_SCALE, MIN_SCALE * scale / smallest)} max={MAX_SCALE} step=".001" value={scale}
@@ -484,10 +490,21 @@ export function DecorateRoom({ room, homeId, decor, outside, inventory, onChange
 
 type CatalogDrag = { move: (point: Point) => void; finish: (point: Point | null) => void }
 
-function CatalogCard({ piece, selected, design, extra, note, count, onPick, onDragStart }: {
-  piece: DecorItem; selected: boolean; design: DecorDesign; extra?: ExtraKind; note?: string; count: number
+function DesignButton({ piece, design, label, active, onPick }: {
+  piece: DecorItem; design: DecorDesign; label: string; active: boolean; onPick: () => void
+}) {
+  const tap = useTouchTap(onPick)
+  return <button type="button" aria-pressed={active} {...tap}>
+    <DecorThumbnail piece={piece} design={design} />
+    {label}
+  </button>
+}
+
+function CatalogCard({ entry, selected, note, count, onPick, onDragStart }: {
+  entry: CatalogEntry; selected: boolean; note?: string; count: number
   onPick: () => void; onDragStart: (point: Point) => CatalogDrag | null
 }) {
+  const { piece, design, extra, label } = entry
   const tap = useTouchTap(onPick)
   const gesture = useRef<{ id: number; start: Point; grip: boolean; drag?: CatalogDrag | null } | null>(null)
   const suppressTap = useRef(false)
@@ -529,14 +546,15 @@ function CatalogCard({ piece, selected, design, extra, note, count, onPick, onDr
     else if (!suppressTap.current) tap.onPointerUp?.(event)
   }
 
-  return <button className="decor-card" type="button" aria-pressed={selected} data-catalog-item={piece.id}
-    aria-label={`${note === 'Placed' ? 'Select' : 'Place'} ${piece.label.toLowerCase()}${note ? `, ${note.toLowerCase()}` : ''}`}
+  return <button className="decor-card" type="button" aria-pressed={selected} data-catalog-item={entry.key}
+    data-catalog-source={piece.id} data-catalog-design={design}
+    aria-label={`${note === 'Placed' ? 'Select' : 'Place'} ${label.toLowerCase()}${note ? `, ${note.toLowerCase()}` : ''}`}
     onPointerDown={start} onPointerMove={move} onPointerUp={event => end(event, true)}
     onPointerCancel={event => end(event, false)} onLostPointerCapture={event => end(event, false)}
     onClick={event => { if (!event.detail || !suppressTap.current) tap.onClick?.(event) }}>
     <i className="decor-card-grip" aria-hidden="true" />
     <DecorThumbnail piece={piece} design={design} extra={extra} />
-    <span>{piece.label}</span>{count > 0 ? <small>{count} / {MAX_PER_ITEM}</small> : note && <small>{note}</small>}
+    <span>{label}</span>{count > 0 ? <small>{count} / {MAX_PER_ITEM}</small> : note && <small>{note}</small>}
   </button>
 }
 

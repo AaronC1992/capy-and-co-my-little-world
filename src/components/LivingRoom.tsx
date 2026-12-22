@@ -271,12 +271,6 @@ function Fireplace({ decor }: { decor?: RoomDecor }) {
   }
   return <>
     <DecorArt id="fireplace" decor={decor}>
-    <rect x="1212" y="15" width="216" height="382" fill="#efe0cf" stroke="#d6c0aa" strokeWidth="2" />
-    <path d="M1212 15v382" stroke="#fff" strokeWidth="5" opacity=".35" /><path d="M1428 15v382" stroke="#b79d84" strokeWidth="5" opacity=".18" />
-    <rect x="1236" y="38" width="168" height="182" rx="4" fill="none" stroke="#d9c4ad" strokeWidth="2.5" />
-    <rect x="1196" y="232" width="248" height="16" rx="4" fill="url(#liv-wood)" stroke="#b08e73" strokeWidth="1.5" /><path d="M1202 248h236l-8 8h-220Z" fill="#8f735f" opacity=".18" />
-    <rect x="1226" y="248" width="188" height="150" fill="#d9c6b2" stroke="#c4ad96" strokeWidth="2" />
-    <path d="M1226 280h188m-188 30h188m-188 30h188m-188 30h188M1270 248v32m50 0v30m-72 0v30m96 0v30m-48 0v30m-72 0v30" stroke="#c4ad96" strokeWidth="1.6" opacity=".7" />
     <path d="M1250 397V308a70 28 0 0 1 140 0v89Z" fill="#4a3b3a" /><path d="M1254 397V308a66 25 0 0 1 132 0v89Z" fill="#5b4845" />
     <ellipse className="room-fire-glow" cx="1320" cy="362" rx="64" ry="42" fill="url(#liv-glow)" />
     <rect x="1262" y="378" width="96" height="13" rx="6.5" fill="#8a6045" /><rect x="1274" y="368" width="72" height="12" rx="6" fill="#a2745a" transform="rotate(-4 1310 374)" />

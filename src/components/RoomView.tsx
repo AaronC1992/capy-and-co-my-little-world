@@ -5,6 +5,7 @@ import type { RoomDecor } from '../game/worldDecor'
 import type { Spot } from '../game/model'
 import type { OutsideConditions } from '../game/weather'
 import { outsidePrecipitation } from '../game/weather'
+import { shopLayout } from '../game/shopLayout'
 import { SalonRoom } from './SalonRoom'
 import { WeatherParticles } from './OutsideArt'
 
@@ -72,9 +73,8 @@ interface Pan { id: number; from: number; scroll: number; moved: boolean; speed:
 
 // When the panorama is wider than its window, a finger swipes it natively; a mouse or pen drags the walls or
 // floor here. Only the room picture pans it, so pressing a friend, a name tag or a soap bubble never does.
-export function RoomView({ room, outside, fireplaceOn = true, decor, onWindowBird, stageRef, scenery, children }: {
-  room: RoomId; outside?: OutsideConditions; fireplaceOn?: boolean; decor?: RoomDecor; onWindowBird?: () => void; stageRef?: Ref<HTMLDivElement>
-  scenery?: ReactNode; children?: ReactNode
+export function RoomViewport({ room, fireplaceOn, className = '', children }: {
+  room: string; fireplaceOn?: boolean; className?: string; children: ReactNode
 }) {
   const view = useRef<HTMLDivElement>(null)
   const pan = useRef<Pan | null>(null)
@@ -94,7 +94,7 @@ export function RoomView({ room, outside, fireplaceOn = true, decor, onWindowBir
     const scroller = view.current
     if (!scroller) return
     const entry = room === 'kitchen' ? '.kitchen-entry' : room === 'backyard' ? '.backyard-entry' : '.room-resident[data-selected="true"]'
-    const target = scroller.querySelector(entry)
+    const target = scroller.querySelector('[data-room-entry]') ?? scroller.querySelector(entry)
     const chosen = target?.getBoundingClientRect()
     const frame = scroller.getBoundingClientRect()
     if (chosen) scroller.scrollLeft += (chosen.left + chosen.right - frame.left - frame.right) / 2
@@ -172,15 +172,25 @@ export function RoomView({ room, outside, fireplaceOn = true, decor, onWindowBir
     }
   }
 
-  return <div ref={view} className="room-view" data-panning={panning} data-fireplace-on={room === 'living-room' ? fireplaceOn : undefined} tabIndex={0} role="group"
+  return <div ref={view} className={className ? `room-view ${className}` : 'room-view'} data-panning={panning} data-fireplace-on={room === 'living-room' ? fireplaceOn : undefined} tabIndex={0} role="group"
     aria-label="Room. Drag the floor or walls, or use the left and right arrow keys, to look around."
     onPointerDown={start} onPointerMove={drag} onPointerUp={event => end(event, true)}
     onPointerCancel={event => end(event, false)} onLostPointerCapture={event => end(event, false)}
     onClickCapture={event => {
       if (suppressDoorClick.current && event.detail && event.target instanceof Element && event.target.closest('.wardrobe-door, [data-pan-surface]')) event.stopPropagation()
     }}>
+    {children}
+  </div>
+}
+
+export function RoomView({ room, outside, fireplaceOn = true, decor, onWindowBird, stageRef, scenery, children }: {
+  room: RoomId; outside?: OutsideConditions; fireplaceOn?: boolean; decor?: RoomDecor; onWindowBird?: () => void; stageRef?: Ref<HTMLDivElement>
+  scenery?: ReactNode; children?: ReactNode
+}) {
+  const salon = room === 'salon'
+  return <RoomViewport room={room} fireplaceOn={fireplaceOn}>
     {outside && <span className="sr-only" role="status">{PHASE_LABELS[outside.phase]} in {outside.season}, with {outsideWeatherLabel(outside)}.</span>}
-    <div ref={stageRef} className="room-stage" onAnimationStart={onWindowBird && (event => {
+    <div ref={stageRef} className="room-stage" data-shop-width={salon ? shopLayout.salon.width : undefined} onAnimationStart={onWindowBird && (event => {
       if (event.animationName === 'window-bird-flight') onWindowBird()
     })}>
       {scenery ?? <SalonRoom room={room} outside={outside} decor={decor} />}
@@ -189,5 +199,5 @@ export function RoomView({ room, outside, fireplaceOn = true, decor, onWindowBir
         <WeatherParticles conditions={outside} width={1520} height={520} depth="near" />
       </div>}
     </div>
-  </div>
+  </RoomViewport>
 }

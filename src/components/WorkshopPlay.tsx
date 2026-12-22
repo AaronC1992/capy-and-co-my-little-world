@@ -1,8 +1,9 @@
+import { salonWashOffset } from '../game/shopLayout'
 import { useEffect, useState } from 'react'
 import type { StoragePort } from '../game/storage'
 import { clue, endsWithTune, loadPrizes, prizes, savePrizes } from '../game/workshops'
 import type { Workshop } from '../game/workshops'
-import { Action, Blossom, BloomStem, Envelope, keyColors, Parcel, Perfume, petals, Planter, RecordDisc, Ribbon, Stamp, Star, TreasureStage } from './WorkshopArt'
+import { Action, Blossom, BloomStem, Envelope, floristPetals, keyColors, Parcel, Perfume, petals, Planter, RecordDisc, Ribbon, Stamp, Star, TreasureStage } from './WorkshopArt'
 import { PlayDrawing } from './DiscoveryArt'
 import { WateringCanShape } from './YardWateringCan'
 
@@ -89,71 +90,78 @@ export function Florist({ onPop, onNotes, reveal, say }: Game) {
     else say(growth >= 2 ? 'A butterfly has come to visit!' : 'A little more water…')
   }
   return <>
-    <g strokeWidth="3">
-      <path d="M63 589V246h353v343h-26V275H88v314Z" fill="#a57855" />
-      <rect x="64" y="333" width="345" height="112" rx="9" fill="#ce9e74" />
-      <rect x="47" y="494" width="383" height="90" rx="7" fill="#b28564" />
-      {[337,494].map(y => <Stand key={y} x={32} y={y} width={402} />)}
+    <g strokeWidth="3" stroke="#49332F">
+      <ellipse cx="232" cy="588" rx="202" ry="14" fill="#49332F" opacity=".16" stroke="none" />
+      <path d="M63 589V257q0-11 11-11h331q11 0 11 11v332h-26V275H88v314Z" fill="#21746c" />
+      <rect x="64" y="342" width="345" height="160" rx="15" fill="#b0e2c0" />
+      <rect x="47" y="494" width="383" height="90" rx="18" fill="#268D83" />
+      <rect x="60" y="524" width="356" height="50" rx="14" fill="#196961" stroke="#69c6ab" />
+      {[337,494].map(y => <Stand key={y} x={32} y={y} width={402} color="#ffbc71" />)}
       {flowers.map((label,i) => <Action key={label} x={108+i%3*128} y={i<3?276:432} width={116} height={136}
         label={label} item={'stem-'+i} act={() => pick(i)}>
-        <Planter kind={i} pot={['#ce8b69','#dbad78','#91b697'][i%3]} />
+        <Planter kind={i} pot={['#ff885e','#ffd05a','#5acfb7'][i%3]} />
       </Action>)}
-      {[0,1,2,3,4].map(i => <g key={i} transform={`translate(${97+i*70} 550)`}><Blossom kind={i} size={.52} /></g>)}
+      {[0,1,2,3,4].map(i => <g key={i} transform={`translate(${97+i*70} 550)`}><Blossom florist kind={i} size={.52} /></g>)}
       <g transform="translate(541 413)">
         <ellipse cy="28" rx="72" ry="12" fill="#8a5c46" opacity=".2" stroke="none" />
         {bouquet.map((kind,i) => <g className="bud-in" key={i+'-'+kind}>
           <g transform={`rotate(${(i-(bouquet.length-1)/2)*22}) translate(0 -47) scale(.72)`}><BloomStem kind={kind} /></g>
         </g>)}
         <Action x={0} y={-1} width={111} height={75} label="Empty bouquet" act={() => { setBouquet([]); onPop() }}>
-          <path d="M-35-29h70l-6 58q-29 7-58 0Z" fill="#83b6b0" />
-          <path d="M-38-30h76v10h-76ZM-28 17h56" fill="#bfdbcc" />
-          <g transform="scale(.68)"><Ribbon color={petals[ribbon]} /></g>
+          <path d="M-35-29h70l-6 58q-29 7-58 0Z" fill="#47baa0" />
+          <path d="M-38-30h76v10h-76ZM-28 17h56" fill="#e4ffe3" />
+          <g transform="scale(.68)"><Ribbon color={floristPetals[ribbon]} /></g>
         </Action>
       </g>
       {[0,1,2].map(i => <Action key={i} x={649+i*71} y={407} width={69} height={76} label={['Pink','Yellow','Purple'][i]+' ribbon'}
         pressed={ribbon===i} act={() => { setRibbon(i); onPop() }}>
-        <rect x="-24" y="-22" width="48" height="51" fill={petals[i]} />
+        <rect x="-24" y="-22" width="48" height="51" fill={floristPetals[i]} />
         <path d="M-15-19v46m10-46v46M7-19v46" stroke="#ffeddd" opacity=".55" />
         {[-24,27].map(y=><rect key={y} x="-29" y={y} width="58" height="9" rx="4" fill="#dfb27b" />)}
         <ellipse cy="-24" rx="28" ry="8" fill="#fbe0b1" /><ellipse cy="-24" rx="6" ry="3" fill="#875c46" />
       </Action>)}
       <Action x={857} y={397} width={92} height={92} label="Wrap the bouquet" act={wrap}>
-        <g transform="rotate(-12) scale(1.25)"><Ribbon color={petals[ribbon]} /></g>
+        <g transform="rotate(-12) scale(1.25)"><Ribbon color={floristPetals[ribbon]} /></g>
       </Action>
       {cut && <Action x={981} y={397} width={111} height={121} label="Ribbon bouquet" grab item={'bouquet-'+wraps}>
         <g className="bud-in" key={wraps}>
           {cut.flowers.map((kind,i) => <g key={i} transform={`rotate(${(i-(cut.flowers.length-1)/2)*24}) translate(0 -27) scale(.6)`}><BloomStem kind={kind} /></g>)}
           <path d="M-37-9 12 54 38-7-4 4Z" fill="#fff0c8" /><path d="M-37-9 10 21 38-7" fill="#f3c68b" />
-          <g transform="translate(5 19) scale(.67)"><Ribbon color={petals[cut.ribbon]} /></g>
+          <g transform="translate(5 19) scale(.67)"><Ribbon color={floristPetals[cut.ribbon]} /></g>
         </g>
       </Action>}
-      <rect x="1107" y="445" width="359" height="126" rx="12" fill="#9caf84" />
-      <path d="M1122 555v-86h330v86Z" fill="#7da585" />
-      <Stand x={1084} y={439} width={401} />
-      {[0,1,2].map(i => <Action key={i} x={1174+i*110} y={515} width={91} height={83} label={['Pond seeds','Butterfly seeds','Moon seeds'][i]}
+      <g transform="translate(660 0)">
+      <ellipse cx="1285" cy="572" rx="191" ry="12" fill="#49332F" opacity=".17" stroke="none" />
+      <rect x="1107" y="445" width="359" height="126" rx="19" fill="#268D83" />
+      <rect x="1122" y="469" width="330" height="86" rx="13" fill="#18665f" stroke="#83d4ab" />
+      <path d="M1167 528q94-54 115-8 52-40 125 6" stroke="#77c5a7" fill="none" strokeWidth="5" />
+      {[-1,0,1].map(i=><g key={i} transform={`translate(${1286+i*90} 510)`}><Blossom florist kind={i+1} size={.67}/></g>)}
+      <Stand x={1084} y={439} width={401} color="#ffbc71" />
+      </g>
+      {[0,1,2].map(i => <Action key={i} x={1244+i*135} y={356} width={91} height={83} label={['Pond seeds','Butterfly seeds','Moon seeds'][i]}
         pressed={seed===i} act={() => { setSeed(i); setGrowth(0); onPop(); say('Water the new seed.') }}>
         <rect x="-33" y="-39" width="66" height="78" rx="8" fill={['#c4d985','#edb194','#bab0dc'][i]} />
         <path d="M-30-27h60m-60 53h60" stroke="#ffedc3" strokeDasharray="4 5" />
         {i===2 ? <path d="M2-20a21 21 0 1 0 15 31Q-4 8 2-20Z" fill="#ffec99" /> :
           <g transform="scale(.8)"><PlayDrawing kind={i===0?'frog':'butterfly'} /></g>}
       </Action>)}
-      <Action x={1169} y={398} width={141} height={140} label="Water the planter" act={pour}>
+      <Action x={1829} y={398} width={141} height={140} label="Water the planter" act={pour}>
         <g transform="translate(62 -37) scale(-1.7 1.7)"><g key={water} className={water?'can-tip':''}><WateringCanShape /></g></g>
         {water>0 && <g key={water} className="water-drops" fill="#91cde0" stroke="#629ca4">
           {[0,1,2,3].map(i=><circle key={i} cx={73+i*8} cy={-14+i%2*15} r="5" />)}
         </g>}
       </Action>
-      <Action x={1363} y={364} width={148} height={144} label="Harvest the flower" act={()=>{
+      <Action x={2023} y={364} width={148} height={144} label="Harvest the flower" act={()=>{
         if (growth===3) { pick(seed+1); setGrowth(0) } else say('Give the pot a drink.')
       }}>
         <g key={growth} className="bud-in"><g transform="scale(1.3)"><Planter kind={seed+1} growth={growth} /></g></g>
       </Action>
-      <Action x={1197} y={217} width={101} height={94} label="Turn the sun catcher" pressed={sunny} act={() => {setSunny(!sunny); onNotes([988],true)}}>
+      <Action x={1857} y={217} width={101} height={94} label="Turn the sun catcher" pressed={sunny} act={() => {setSunny(!sunny); onNotes([988],true)}}>
         <path d="M0-43v-59" stroke="#ad8f5e" />
         <circle r="42" fill={sunny?'#ffd581':'#756993'} stroke="#b88b5e" />
         {sunny?<Star scale={1.46} color="#fff6be" />:<path d="M0-27a27 27 0 1 0 23 40Q-5 12 0-27Z" fill="#fff2c9" />}
       </Action>
-      {growth===3 && <Action x={1367} y={215} width={122} height={94} label="Greet the butterfly" act={() => {
+      {growth===3 && <Action x={2027} y={215} width={122} height={94} label="Greet the butterfly" act={() => {
         setVisit(visit+1); onNotes([988,1175],true)
         if (seed===1) reveal(2)
         else say('It loves the butterfly seeds.')
@@ -233,8 +241,8 @@ export function PostOffice({ onPop, onNotes, reveal, say }: Game) {
       <rect x="-47" y="22" width="94" height="13" rx="5" fill="#826255" />
       <path d="M0-17v-10m-9-1H9" strokeWidth="7" />
     </Action>
-    <Action x={1389} y={462} width={164} height={227} label="Send through the red mailbox" act={post}><MailBox sent={sent.length} /></Action>
-    <Action x={1174} y={486} width={192} height={187} label="Weigh the packages" act={() => {setWeight((weight+1)%4); onPop()}}>
+    <Action x={2019} y={462} width={164} height={227} label="Send through the red mailbox" act={post}><MailBox sent={sent.length} /></Action>
+    <Action x={1281} y={486} width={192} height={187} label="Weigh the packages" act={() => {setWeight((weight+1)%4); onPop()}}>
       <path d="M-69 83-40-34h80L69 83Z" fill="#79a69d" /><rect x="-80" y="73" width="160" height="17" rx="8" fill="#669087" />
       <circle cy="14" r="51" fill="#ebbd7b" /><circle cy="14" r="42" fill="#fff1cc" />
       {Array.from({length:9},(_,i)=><path key={i} transform={`rotate(${i*30-120} 0 14)`} d="M0-24v7" />)}
@@ -243,7 +251,7 @@ export function PostOffice({ onPop, onNotes, reveal, say }: Game) {
       <path d="M-91-63H91L69-39H-69Z" fill="#e2af70" />
       {Array.from({length:weight},(_,i)=><g key={i} transform={`translate(${(i%2-.5)*71} ${-90-Math.floor(i/2)*55}) scale(.7)`}><Parcel index={i} /></g>)}
     </Action>
-    <Action x={1282} y={207} width={207} height={120} label="Launch the mail plane" act={()=>{
+    <Action x={1862} y={207} width={207} height={120} label="Launch the mail plane" act={()=>{
       setFlight(flight+1); onNotes([392,494,659,784],true)
       if (sent.includes(2)) reveal(3)
       else say('The pilot is waiting for a bird stamp.')
@@ -358,6 +366,7 @@ export function MusicStudio({ onNotes, onPop, say, reveal }: Game) {
       act={()=>onNotes([pitches[i]*1.05946])}>
       <rect x="-15" y="-27" width="30" height="52" rx="5" fill="#564353" /><path d="M-6-21v28" stroke="#998698" />
     </Action>)}
+    <g transform="translate(642 0)">
     <rect x="1091" y="216" width="278" height="338" rx="14" fill="#915d60" />
     <rect x="1104" y="228" width="252" height="282" rx="11" fill="#674552" />
     <Stand x={1079} y={326} width={305} color="#ce916d" />
@@ -379,6 +388,7 @@ export function MusicStudio({ onNotes, onPop, say, reveal }: Game) {
       <path d="M90-51 72 18 28 43" strokeWidth="6" stroke="#f4dec0" fill="none" />
       <circle cx="90" cy="-51" r="14" fill="#987580" /><circle cx="90" cy="51" r="10" fill={playing?'#b7e59c':'#d48c72'} />
     </Action>
+    </g>
     <Action x={558} y={530} width={98} height={78} label={recording?'Stop recording':'Record a tune'} pressed={recording} act={()=>{
       if (!recording) setTape([])
       setRecording(!recording)
@@ -415,7 +425,7 @@ export function SalonPlay({ storage, chime, pop }: { storage: StoragePort; chime
   const [drawers, setDrawers] = useState<number[]>([])
   const [perfume, setPerfume] = useState<number>()
   return <div className="salon-play shelf-stock">
-    <svg className="workshop-art" viewBox="0 0 1520 520" stroke="#855f67" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="workshop-art" viewBox="0 0 1900 520" stroke="#855f67" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <g transform="translate(510 210) scale(.615)"><TreasureStage shop="salon" found={found} open={open} toggle={toggle} /></g>
       {[-1,1].map(s=><g key={s} transform={`translate(510 0) scale(${s} 1)`}>
         <path d="M162 131Q106 174 161 224L143 290H193L185 123Z" fill="#bd788d" />
@@ -454,6 +464,7 @@ export function SalonPlay({ storage, chime, pop }: { storage: StoragePort; chime
       {perfume !== undefined && <Action x={533} y={406} width={44} height={49} label="Pocket perfume" item="pocket-perfume" grab>
         <g transform="scale(.42)"><Perfume index={perfume} /></g>
       </Action>}
+      <g transform={`translate(${salonWashOffset} 0)`}>
       {[0,1,2].map(i=><Action key={i} x={1322+i*49} y={141} width={44} height={55} label={'Vanity lantern '+(i+1)}
         pressed={lights.includes(i)} act={()=>{
           const next = lights.includes(i) ? lights.filter(n=>n!==i) : [...lights,i]
@@ -477,6 +488,7 @@ export function SalonPlay({ storage, chime, pop }: { storage: StoragePort; chime
           <path d="M-14-4q0-9 11-11m6 29q10-1 12-10" stroke="#fffbee" fill="none" strokeWidth="4" />
         </g>
       </Action>)}
+      </g>
       {[0,1,2,3].map(i=><Action key={i} x={794+i*127} y={347} width={99} height={67} label={'Open velvet drawer '+(i+1)} act={()=>{
         const next = [...drawers.slice(-2), i]
         setDrawers(next);pop()

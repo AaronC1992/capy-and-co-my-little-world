@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { CAPY_STREET, CAPY_STREET_BUILDINGS, dragLongitude, globeLayout, GLOBE_SCENE, nearestGlobeAngle, nextGlobeTown, projectGlobe, stepGlobeAngle, WILLOW_LANE, WILLOW_LANE_PLACES } from '../game/globe'
 import type { GlobeTown, Place } from '../game/globe'
-import { GLOBE_DOOR_ANCHORS, GlobeGround, GlobePlaceArt, MapCloud, StreetCarArt } from './NeighborhoodArt'
-import { TownBadge } from './GlobeAccents'
+import { GlobeGround, MapCloud, StreetCarArt } from './NeighborhoodArt'
+import type { DayPhase } from '../game/weather'
+import { MapSky } from './MapSky'
+import { VillageArt, VillagePaint } from './VillageArt'
 
 interface GlobeDrag {
   id: number
@@ -17,25 +19,27 @@ interface GlobeDrag {
 
 const DRAG_THRESHOLD = 8
 const TOUCH_CLICK_WAIT = 350
-// Each lot has its own junction with the town road.
-const SITES: Record<Place, readonly [longitude: number, latitude: number, size: number, junction: number]> = {
-  home: [-15, 42, 242, -13],
-  salon: [12, 35, 227, 13],
-  bakery: [-49, 55, 221, -29],
-  'flower-shop': [.5, 60, 218, -1],
-  'toy-shop': [-47, 35, 217, -47],
-  'post-office': [47, 56, 220, 32],
-  'music-shop': [46, 36, 219, 47],
-  'willow-cottage': [-26, 39, 229, -27],
-  'little-library': [1, 47, 240, 3],
-  'pond-garden': [28, 38, 247, 28],
+// Numbered junctions meet the main road. Other paths meet in the village.
+const SITES: Record<Place, readonly [longitude: number, latitude: number, size: number, junction: number | 'square' | 'fork']> = {
+  home: [-21, 42, 292, 'square'],
+  salon: [12, 35, 287, 6],
+  bakery: [-54, 55, 280, -31],
+  'flower-shop': [-13, 65, 274, 'square'],
+  'toy-shop': [-44, 32, 259, -36],
+  'post-office': [37, 59, 265, 'fork'],
+  'music-shop': [50, 41, 266, 'fork'],
+  'willow-cottage': [-29, 39, 317, 'square'],
+  'little-library': [-2, 56, 326, 'square'],
+  'pond-garden': [30, 36, 341, 'square'],
 }
 const DISTRICTS = {
   [CAPY_STREET.id]: CAPY_STREET_BUILDINGS,
   [WILLOW_LANE.id]: WILLOW_LANE_PLACES,
 }
 
-export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnter }: {
+export function WorldGlobe({ headingRef, towns, town, phase, onChangeTime, onSelect, onExplore, onEnter }: {
+  phase: DayPhase
+  onChangeTime: () => void
   headingRef: Ref<HTMLHeadingElement>
   towns: readonly GlobeTown[]
   town: GlobeTown
@@ -64,7 +68,7 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
     destination, bearing,
     stops: DISTRICTS[destination.id]?.map(building => {
       const [offset, latitude, size, junction] = SITES[building.id]
-      return { ...building, longitude: bearing + offset, latitude, size, junction: bearing + junction }
+      return { ...building, longitude: bearing + offset, latitude, size, junction }
     }),
   })), [layout])
 
@@ -99,11 +103,6 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
   function step(direction: -1 | 1) {
     const destination = nextGlobeTown(towns, town, direction)
     if (destination) select(destination, stepGlobeAngle(bearing(destination), targetAngle.current, direction))
-  }
-
-  function chooseTown(destination: GlobeTown) {
-    if (drag.current || destination.id === town.id) return
-    select(destination, nearestGlobeAngle(bearing(destination), displayedAngle.current))
   }
 
   function start(event: PointerEvent<HTMLElement>) {
@@ -185,7 +184,7 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
 
   return <section className="capy-globe" aria-labelledby="world-title" tabIndex={0} aria-keyshortcuts="ArrowLeft ArrowRight"
     data-town={town.id} data-angle={angle.toFixed(2)}
-    data-dragging={dragging} onKeyDown={keyNavigation}
+    data-phase={phase} data-dragging={dragging} onKeyDown={keyNavigation}
     onPointerDown={start} onPointerMove={move} onPointerUp={finish}
     onPointerCancel={event => finish(event, true)}
     onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event, true) }}
@@ -198,22 +197,17 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
       }
     }}>
     <h1 className="globe-title" id="world-title" ref={headingRef} tabIndex={-1}>My Little World</h1>
-    <div className="globe-sky" aria-hidden="true">
-      <span className="globe-sun" />
-      <MapCloud className="globe-sky-cloud globe-sky-cloud-left" />
-      <MapCloud className="globe-sky-cloud globe-sky-cloud-right" />
-      <MapCloud className="globe-sky-cloud globe-sky-cloud-distant" />
-    </div>
+    <MapSky night={phase === 'night'} onChangeTime={onChangeTime} />
     <div className="globe-drag-surface" aria-label="Drag the map to turn it" role="group">
+      <VillagePaint />
       <GlobeGround turn={angle} districts={districts} />
       {districts.map(({ destination, bearing, stops }) => <div key={destination.id} className="globe-district" data-landmark={destination.id}>
         {stops ? stops.map(building => {
           const point = projectGlobe(building.longitude, building.latitude, angle)
           const width = building.size * (.50 + Math.max(0, point.depth) * .58) * layout.districtWidth * 2 / layout.diameter
-          const [x, y] = GLOBE_DOOR_ANCHORS[building.id]
           return <button key={building.id} className="globe-building globe-landmark" data-building={building.id} type="button"
             aria-label={`Enter ${building.label}`} style={{ ...landmarkStyle(point, width),
-              '--door-x': `${x / 4.1}%`, '--door-y': `${y / 3.78}%`, '--building-lean': `${point.lean}deg`,
+              '--building-lean': `${point.lean}deg`,
             } as CSSProperties}
             inert={point.depth < .13 || point.x < 38 || point.x > GLOBE_SCENE.width - 38}
             onClick={() => {
@@ -221,7 +215,7 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
               onSelect(destination)
               onEnter(building.id)
             }}>
-            <span className="globe-building-art"><GlobePlaceArt place={building.id} /></span>
+            <span className="globe-building-art"><VillageArt place={building.id} /></span>
             <span className="globe-building-label" style={{ opacity: Math.min(1, Math.max(0, (point.depth - .3) * 5)) }}>
               {building.label}
             </span>
@@ -235,18 +229,6 @@ export function WorldGlobe({ headingRef, towns, town, onSelect, onExplore, onEnt
     </div>
     <div className="globe-stop">
       <p className="sr-only" role="status">{town.name}</p>
-      <div className="globe-towns" role="group" aria-label="Choose a town">
-        {towns.filter(destination => destination.playable).map(destination =>
-          <button type="button" className="globe-town" key={destination.id} aria-pressed={town.id === destination.id}
-            onClick={() => chooseTown(destination)}>
-            <TownBadge town={destination.id} />
-            {destination.name}
-            {town.id === destination.id && <svg className="town-check" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" fill="#386e4b" stroke="#fff8dd" strokeWidth="2" />
-              <path d="m6.8 12 3.4 3.5 7-7" fill="none" stroke="#fff8dd" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>}
-          </button>)}
-      </div>
       {town.playable ? <button className="globe-explore" type="button" onClick={() => { if (!drag.current) onExplore() }}>
         <StreetCarArt facing={1} />
         Explore Street
