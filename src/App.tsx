@@ -90,6 +90,9 @@ import { WillowCottagePlay } from './components/WillowCottage'
 import { CAPY_STREET, GLOBE_PLAYABLE_TOWNS, GLOBE_TEST_TOWNS, isCapyShop } from './game/globe'
 import type { CapyShopId, Place } from './game/globe'
 import { STREET_STOPS, streetParking } from './game/street'
+import { loadGarage, saveGarage, vehicleFor } from './game/garage'
+import type { GarageState } from './game/garage'
+import { Garage } from './components/Garage'
 import type { Heading } from './game/drive'
 import { DecorateRoom } from './components/DecorateRoom'
 import { clearHomeDecor, GARDEN_DECOR, grantDecorItems, isDecoratableRoom, isItemRemoved, anchorOffset, loadDecorInventory, loadWorldDecor, ORIGINAL_DECOR, saveRoomDecor, WILLOW_HOME_ID, WORLD_HOME_ID, writeWorldDecor } from './game/worldDecor'
@@ -172,7 +175,9 @@ function useOutdoorLoop(audio: SalonAudio, loop: OutdoorLoop | null, volume: num
 }
 
 export default function App({ initialView = 'globe' }: { initialView?: 'globe' | 'interior' }) {
-  const [view, setView] = useState<'globe' | 'street' | 'interior' | 'little-library' | 'pond-garden' | CapyShopId>(initialView)
+  const [view, setView] = useState<'globe' | 'street' | 'interior' | 'little-library' | 'pond-garden' | 'garage' | CapyShopId>(initialView)
+  const [garage, setGarage] = useState(() => loadGarage(browserStorage))
+  const vehicle = vehicleFor(garage)
   const [owlRoom, setOwlRoom] = useState(false)
   const [inBakeryPantry, setInBakeryPantry] = useState(false)
   const [pets, setPets] = useState(() => loadPets(browserStorage))
@@ -225,7 +230,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   const decorating = view === 'interior' && decorRoom !== null && homeMode === 'decorate'
   const hairRoom = !inWillowHome && canStyleHair(home.room)
   const playingInside = view === 'interior' && !decorating
-  const itemRoom = view === 'globe' ? null : view === 'interior' ? homeRoom ? `${homeId}/${homeRoom}` : 'salon'
+  const itemRoom = view === 'globe' || view === 'garage' ? null : view === 'interior' ? homeRoom ? `${homeId}/${homeRoom}` : 'salon'
     : view === 'little-library' && owlRoom ? 'little-library/owl'
     : view === 'bakery' && inBakeryPantry ? 'bakery/pantry' : view
   const resetStamp = itemRoom ? roomReset[itemRoom] ?? 0 : 0
@@ -677,8 +682,14 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
   }
 
   function enterBuilding(building: Place, traveler = carryingFriend()) {
-    setVisitor(traveler ?? (canSelect(lastTraveler.current) ? lastTraveler.current : 'mochi'))
-    if (building === 'little-library' || building === 'pond-garden' || isCapyShop(building)) {
+    const visitor = traveler ?? (canSelect(lastTraveler.current) ? lastTraveler.current : 'mochi')
+    setVisitor(visitor)
+    if (building === 'garage' && !journey) {
+      // Direct map visits can take the chosen vehicle out through the street door.
+      const garageStop = STREET_STOPS.find(stop => stop.id === 'garage')!
+      setJourney({ traveler: visitor, parking: garageStop.position, heading: 1 })
+    }
+    if (building === 'garage' || building === 'little-library' || building === 'pond-garden' || isCapyShop(building)) {
       audio.stopActionSounds()
       setModal(null)
       setInBakeryPantry(false)
@@ -689,6 +700,11 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
     setHomeMode('play')
     changeRoom(building === 'salon' ? 'salon' : 'living-room', building === 'willow-cottage' ? WILLOW_HOME_ID : WORLD_HOME_ID, traveler)
     setView('interior')
+  }
+
+  function customizeVehicle(next: GarageState) {
+    setGarage(next)
+    if (!saveGarage(browserStorage, next)) setStorageError('Car changes could not be saved in this browser.')
   }
 
   function discoverPet(pet: PetId) {
@@ -1471,9 +1487,10 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
     <TravelHands.Provider value={{ home: travelProps, items: worldItems, update: setWorldItems, onTraveler: id => { lastTraveler.current = id } }}>
     <main className="main-shell" ref={worldScene}>
       {(storageError || audioError) && <div className="error-banner" role="alert"><span>{storageError || audioError}</span><button className="round-button" aria-label="Dismiss message" onClick={() => { setStorageError(null); setAudioError(null) }}><Icon name="close" size={18} /></button></div>}
-      {view === 'globe' && <WorldGlobe headingRef={sceneHeading} towns={GLOBE_TOWNS} town={town} phase={outside.phase} onChangeTime={switchMapTime}
+      {view === 'globe' && <WorldGlobe vehicle={vehicle} headingRef={sceneHeading} towns={GLOBE_TOWNS} town={town} phase={outside.phase} onChangeTime={switchMapTime}
         onSelect={destination => setTownId(destination.id)} onExplore={exploreStreet} onEnter={enterBuilding} />}
-      {view === 'street' && journey && <WorldStreet headingRef={sceneHeading} look={state.looks[journey.traveler]} phase={outside.phase}
+      {view === 'garage' && <Garage headingRef={sceneHeading} look={state.looks[visitor]} garage={garage} onChange={customizeVehicle} />}
+      {view === 'street' && journey && <WorldStreet vehicle={vehicle} headingRef={sceneHeading} look={state.looks[journey.traveler]} phase={outside.phase}
         parking={journey.parking} heading={journey.heading} onEnter={arriveFromStreet} onTownChange={setTownId} onHorn={() => playSound('horn')} />}
       {view === 'little-library' && <Suspense fallback={null}><LittleLibrary inside={owlRoom} onInside={setOwlRoom} key={resetStamp} headingRef={focusPlaceHeading} looks={state.looks} outside={outside}
         traveler={visitor} onChime={() => playSound('chime')} /></Suspense>}

@@ -100,6 +100,18 @@
 .drive-name i { font-style:normal; }
 .windshield .drive-link { font:inherit; }
 .windshield .drive-link svg,.drive-park b { width:34px; height:34px; }
+.windshield .drive-branch {
+  position: fixed;
+  top: calc(var(--hud-top) + 65px);
+  right: var(--hud-right);
+  min-height: 62px;
+  background: #ffe69b;
+  border: 3px solid #49332f;
+  font-size: clamp(15px, 2cqw, 22px);
+}
+.windshield .drive-branch[data-left=true] { right: auto; left: var(--hud-left); }
+.windshield .drive-branch[aria-pressed=true] { background: #197466; color: white; }
+.windshield .drive-branch svg { width: 44px; height: 44px; }
 .drive-park b { border-radius:10px; display:grid; place-items:center; background:#3272b0; color:white; font-size:1.3rem; }
 .drive-pop,.drive-stars {
   position:absolute; z-index:3; left:50%; bottom:40%; translate:-50% 0;

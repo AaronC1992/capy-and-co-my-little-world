@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LANE_EDGE, startRide, stepRide, takeJunction, TOP_SPEED, turnAround } from './drive'
+import { LANE_EDGE, signalAt, startRide, stepRide, takeJunction, toggleTurn, TOP_SPEED, turnAround } from './drive'
 import type { Heading, Pedals, Ride } from './drive'
-import { JUNCTIONS, roadAt, ROADS, streetLimits, streetStopAt, STREET_STOPS } from './street'
+import { JUNCTIONS, roadAt, ROADS, sideTurnAt, streetLimits, streetStopAt, STREET_STOPS } from './street'
 import type { RoadId } from './street'
 
 const rest = { gas: false, brake: false, steer: 0 }
@@ -14,6 +14,25 @@ function run(car: Ride, input: Pedals, frames: number) {
 }
 
 describe('windshield driving', () => {
+  it('queues from a stop in either direction, cancels, and ignores ordinary lane changes', () => {
+    for (const link of JUNCTIONS.filter(j => j.side)) for (const heading of [1,-1] as Heading[]) {
+      const ride = startRide(link.position-heading*600,heading,half)
+      toggleTurn(ride)
+      run(ride,rest,60)
+      expect(ride.pending).toBe(true)
+      toggleTurn(ride)
+      expect(ride.pending).toBe(false)
+      toggleTurn(ride)
+      run(ride,rest,300)
+      expect(ride.road).toBe(link.to)
+      const straight = startRide(link.position-heading*510,heading,half)
+      straight.lane = -link.side*heading
+      run(straight,{...gas,steer:link.side*heading},65)
+      run(straight,gas,220)
+      expect(straight.road).toBe(roadAt(link.position))
+      expect(straight.pending).toBeFalsy()
+    }
+  })
   it('accelerates while steering, holds an intermediate lane position and brakes independently', () => {
     const car = startRide(1400,1,half)
     run(car, { ...gas, steer: -1 }, 24)
@@ -70,6 +89,7 @@ describe('windshield driving', () => {
         for (const side of [-1,1]) {
           const lane = ride.traffic.filter(car=>car.heading===side).map(car=>car.position).sort((a,b)=>a-b)
           expect(lane.length).toBeGreaterThan(2)
+          expect(lane.length).toBeLessThanOrEqual(11)
           for (let j=1; j<lane.length; j++) expect(lane[j]-lane[j-1]).toBeGreaterThan(500)
         }
       }
@@ -77,36 +97,76 @@ describe('windshield driving', () => {
     }
   })
 
-  it('uses the existing stops in both directions and cannot drive off either end', () => {
-    for (const road of Object.keys(ROADS) as RoadId[]) {
-      const {left,right} = streetLimits(road)
-      const ride = startRide(left,1,half)
-      for (const direction of [1,-1] as Heading[]) {
-        expect(ride.heading).toBe(direction)
-        const seen = new Set()
-        for(let frame=0; frame<1800; frame++) {
-          stepRide(ride,gas,1/60)
-          const stop = streetStopAt(ride.position)
-          if (stop) seen.add(stop.id)
-        }
-        expect(seen).toEqual(new Set(STREET_STOPS.filter(s=>roadAt(s.position)===road).map(s=>s.id)))
-        expect(ride.position).toBe(direction===1 ? right : left)
-        expect(ride.speed).toBe(0)
-        turnAround(ride)
-      }
+  it('stops neighbors on both sides of a red light, then clears the line while the player stays free', () => {
+    for (const link of JUNCTIONS.filter(j => j.side)) {
+      const ride = startRide(link.position-40,1,half)
+      ride.signalTime = 7
+      expect(signalAt(ride.signalTime)).toBe('amber')
+      ride.signalTime = 7.6
+      ride.traffic = ([1,-1] as const).map(heading => ({
+        heading, position: link.position-148*heading, kind: 'roadster', passing: false,
+      }))
+      run(ride,gas,140)
+      expect(signalAt(ride.signalTime)).toBe('red')
+      expect(ride.position).toBeGreaterThan(link.position)
+      for (const car of ride.traffic) expect(car.position).toBeCloseTo(link.position-126*car.heading)
+      run(ride,rest,190)
+      expect(signalAt(ride.signalTime)).toBe('green')
+      for (const car of ride.traffic) expect((car.position-link.position)*car.heading).toBeGreaterThan(0)
     }
   })
 
-  it('respects every existing junction and faces into the destination road', () => {
-    const parked = startRide(995,1,half)
-    expect(takeJunction(parked)).toBe(parked)
-    for (const turn of JUNCTIONS) {
-      const car = takeJunction(startRide(turn.position,1,half),half)
-      expect(car.road).toBe(turn.to)
-      expect(car.position).toBe(turn.arrival)
-      expect(car.speed).toBe(0)
-      run(car,gas,60)
-      expect(car.position).not.toBe(turn.arrival)
+  it('loops both ways through all eleven stops without stopping or changing lanes', () => {
+    const ride = startRide(1400,1,half)
+    ride.lane = -.45
+    ride.traffic = []
+    for (const heading of [1,-1] as Heading[]) {
+      const seen = new Set()
+      const roads = [ride.road]
+      ride.speed = TOP_SPEED
+      for(let frame=0; frame<2700; frame++) {
+        stepRide(ride,gas,1/60)
+        const stop = streetStopAt(ride.position)
+        if (stop) seen.add(stop.id)
+        if (roads.at(-1) !== ride.road) roads.push(ride.road)
+        if (ride.speed !== TOP_SPEED || ride.road !== roadAt(ride.position)) throw Error('interrupted loop')
+      }
+      expect(roads).toEqual(heading === 1 ? ['capy','market','willow','melody','capy'] : ['capy','melody','willow','market','capy'])
+      expect(seen).toEqual(new Set(STREET_STOPS.map(s => s.id)))
+      expect(ride.heading).toBe(heading)
+      expect(ride.lane).toBe(-.45)
+      turnAround(ride)
+    }
+  })
+
+  it('carries excess travel and nearby vehicles across every seam, including the wrap', () => {
+    for (const link of JUNCTIONS.filter(j=>!j.side)) {
+      const heading = link.position === streetLimits(roadAt(link.position)).left ? -1 : 1
+      const ride = startRide(link.position,heading,half)
+      expect(takeJunction(ride)).toBe(ride)
+      const neighbor = ride.traffic[0]
+      const distance = neighbor.position - ride.position
+      ride.speed = TOP_SPEED
+      stepRide(ride,gas,.05)
+      expect(ride.road).toBe(link.to)
+      expect(ride.position).toBeCloseTo(link.arrival+heading*TOP_SPEED*.05)
+      expect(neighbor.position-link.arrival).toBeCloseTo(distance+heading*(heading===1?87:102)*.05)
+    }
+  })
+
+  it('offers only the optional branch and requires sustained outward steering or a tap', () => {
+    for (const link of JUNCTIONS.filter(j=>j.side)) for (const heading of [1,-1] as Heading[]) {
+      const ride = startRide(link.position-heading*245,heading,half)
+      expect(sideTurnAt(ride.position)).toBe(link)
+      expect(takeJunction(ride,half).position).toBe(link.arrival)
+      ride.speed = TOP_SPEED
+      const steer = { ...gas, steer: link.side*heading }
+      run(ride,steer,16)
+      expect(ride.road).toBe(roadAt(link.position))
+      run(ride,steer,86)
+      expect(ride.road).toBe(link.to)
+      expect(ride.heading).toBe(heading)
+      expect(ride.speed).toBeGreaterThan(0)
     }
   })
 })

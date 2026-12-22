@@ -3,12 +3,11 @@ import { memo, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useSta
 import type { CSSProperties, Ref } from 'react'
 import { CAPY_STREET, GLOBE_SCENE, isCapyShop, projectGlobe, WILLOW_LANE } from '../game/globe'
 import type { Place } from '../game/globe'
-import type { Look } from '../game/model'
 import { JUNCTIONS, roadAt, ROADS, STREET_STOPS, streetLimits } from '../game/street'
 import type { RoadId } from '../game/street'
 import { SPRING_MORNING, type DayPhase } from '../game/weather'
 import { BackyardDuck, GardenFlower, ShadeTree } from './BackyardRoom'
-import { Capybara } from './Capybara'
+import { GarageFront } from './GarageFront'
 import { SHOP_DOOR_X, ShopStorefront } from './CapyShopStorefronts'
 import { OutdoorSky } from './OutsideArt'
 import { SALON_DOOR_X, SalonStorefront } from './SalonStorefront'
@@ -248,6 +247,7 @@ const riverLatitude = (longitude: number) => 14 + 3.4 * Math.sin(longitude * Mat
 // Sideways offsets for the two control points, in the projected map's view box.
 // Doorsteps and junctions stay pinned to the same places as the globe turns.
 const WALK_BENDS: Record<Place, readonly [number, number]> = {
+  garage: [-50, 58],
   bakery: [77, -49], 'flower-shop': [89, -73], 'post-office': [93, -53],
   'toy-shop': [-18, -31], home: [-8, -99], salon: [-8, -40], 'music-shop': [34, 99],
   'willow-cottage': [58, -161], 'little-library': [102, -88], 'pond-garden': [-50, 147],
@@ -760,10 +760,11 @@ export const WorldStreetArt = memo(function WorldStreetArt({ road, phase }: { ro
         <path d={`M${doorway - 25} 744h50l${34 - doorway} 88H-59Z`} fill="#e8d8b4" />
         {shop && <ShopStorefront shop={shop} x={-243} y={253} scale={1.39} />}
         {salon && <SalonStorefront {...STREET_SALON} />}
+        {stop.id === 'garage' && <g transform="translate(-114 563) scale(.95)"><GarageFront /></g>}
         {landmark && <VillageBuilding building={landmark[0]} x={-175.5 * landmark[2]} y={landmark[1]} scale={landmark[2]} />}
       </g>
     })}
-    {stops.map(({ position }) => <g key={position} transform={`translate(${position} 0)`}>
+    {stops.filter(stop => stop.id !== 'garage').map(({ position }) => <g key={position} transform={`translate(${position} 0)`}>
       <MeadowFlowers scale={1.22} points={[[-233, 787], [-188, 797], [-163, 792], [151, 789], [195, 800], [235, 783]]} />
     </g>)}
     {turns.filter(({ position }) => position === limits.left || position === limits.right).map(({ position }) => <g key={position}>
@@ -787,35 +788,6 @@ export const WorldStreetArt = memo(function WorldStreetArt({ road, phase }: { ro
     <path d={`M0 1162h${width}`} stroke="#dedfd4" strokeWidth="5" />
     <path d={`M0 1175h${width}`} stroke="#878f8a" strokeWidth="10" />
     <EveningLight phase={phase} />
-  </svg>
-})
-
-export const StreetCarArt = memo(function StreetCarArt({ facing, driver }: { facing: -1 | 1; driver?: Look }) {
-  const id = useId()
-  const body = '#9dbbb3'
-  const border = '#72978c'
-  return <svg className="street-car" viewBox="0 0 220 113" aria-hidden="true" style={{ scale: `${facing} 1` }}>
-    <defs><clipPath id={id}><path d="M98 27h26q19 2 37 29H95Z" /></clipPath></defs>
-    <ellipse cx="111" cy="105" rx="101" ry="7" fill="#6b6962" opacity=".22" />
-    <path d="M28 57q14-31 34-37 14-5 65-4 23 1 46 40Z" fill={body} stroke={border} strokeWidth="3" />
-    <path d="M42 55q11-23 27-28h22l-3 28Zm56-28h26q19 2 37 29H95Z" fill="#d7e4dc" stroke={border} strokeWidth="2" />
-    {driver && <g clipPath={`url(#${id})`}>
-      <Capybara look={driver} graphics="low" mood="happy" x="99" y="17" width="52" height="41" viewBox="103 143 290 225" />
-    </g>}
-    <path d={driver ? 'm60 49 17-16' : 'm60 49 17-16m34 16 17-16m-2 17 10-9'} stroke="#fff5df" strokeWidth="3" strokeLinecap="round" />
-    <path d="M14 61q10-7 23-7l134 2q24 0 33 16l4 20-17 7H22Q7 99 7 89Z" fill={body} stroke={border} strokeWidth="3" />
-    <path d="M12 90q8-6 23-6h169l2 8-16 7H22q-8 0-10-9Z" fill={border} opacity=".62" />
-    <path d="M27 64q57-5 146 1m-77-8-4 32m-11-21h8m64 0h9" fill="none" stroke="#f2e0b9" strokeWidth="2" strokeLinecap="round" />
-    <ellipse cx="199" cy="74" rx="6" ry="8" fill="#f9e7a9" stroke={border} strokeWidth="2" />
-    <path d="M8 77h10v10H8Z" fill="#d48e8a" stroke={border} strokeWidth="1.6" />
-    {[47, 169].map(x => <g key={x}>
-      <circle cx={x} cy="94" r="17" fill="#6c6666" stroke="#59535a" strokeWidth="2" />
-      <g className="street-wheel" stroke="#a5a096">
-        <circle cx={x} cy="94" r="9" fill="#ddd7c2" strokeWidth="2" />
-        <path d={`M${x - 6} 94h12m-6-6v12`} strokeWidth="1.75" />
-        <circle cx={x} cy="94" r="3" fill="#a5a096" />
-      </g>
-    </g>)}
   </svg>
 })
 

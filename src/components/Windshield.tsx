@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { roadAt, ROADS, streetDirections, streetStopAt, streetTurnAt } from '../game/street'
-import { startRide, stepRide, takeJunction, TOP_SPEED, turnAround } from '../game/drive'
+import { roadAt, ROADS, streetDirections, streetStopAt } from '../game/street'
+import { approach, startRide, stepRide, toggleTurn, TOP_SPEED, turnAround } from '../game/drive'
 import type { Heading, Ride } from '../game/drive'
 import type { DayPhase } from '../game/weather'
 import { DriveHills, DriveSprites, loadDriveSprites } from './DriveArt'
 import { Dashboard, DriveIcon } from './Dashboard'
+import type { PlayerVehicle } from '../game/garage'
 import { drawRoad, roadside } from './driveRoad'
 import './driving.css'
 
@@ -21,12 +22,13 @@ const controls = {
 }
 type Press = { action: Action; origin?: number; steer?: number; until?: number }
 
-function guide({ road, position, heading }: Pick<Ride, 'road'|'position'|'heading'>) {
+function guide({ road, position, heading, pending }: Pick<Ride, 'road'|'position'|'heading'|'pending'>) {
   const next = streetDirections(position)
-  return { road, heading, turn: streetTurnAt(position), stop: streetStopAt(position), next: heading === 1 ? next.right : next.left }
+  return { road, heading, pending, turn: approach(position,heading), stop: streetStopAt(position), next: heading === 1 ? next.right : next.left }
 }
 
-export function Windshield({ parking, facing, phase, onExit, onTownChange, onHorn }: {
+export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChange, onHorn }: {
+  vehicle: PlayerVehicle
   parking: number
   facing: Heading
   phase: DayPhase
@@ -54,18 +56,17 @@ export function Windshield({ parking, facing, phase, onExit, onTownChange, onHor
 
   function release() {
     presses.current.clear()
-    if (ride.current) ride.current.speed = ride.current.wheel = 0
+    if (ride.current) ride.current.speed = ride.current.wheel = ride.current.steeringTime = 0
   }
 
   function turn(junction: boolean) {
-    if (!ride.current || (junction && !streetTurnAt(ride.current.position))) return
-    release()
+    if (!ride.current) return
     if (junction) {
-      const next = takeJunction(ride.current)
-      if (next === ride.current) return
-      ride.current = next
-      onTownChange(ROADS[next.road].town)
-    } else turnAround(ride.current)
+      toggleTurn(ride.current)
+    } else {
+      release()
+      turnAround(ride.current)
+    }
     setSign(guide(ride.current))
     root.current?.focus({ preventScroll: true })
   }
@@ -75,6 +76,8 @@ export function Windshield({ parking, facing, phase, onExit, onTownChange, onHor
     release()
     onExit(ride.current.position, ride.current.heading)
   }
+
+  useLayoutEffect(() => { onTownChange(ROADS[sign.road].town) }, [sign.road, onTownChange])
 
   useLayoutEffect(() => {
     ride.current = startRide(parking, facing)
@@ -126,7 +129,8 @@ export function Windshield({ parking, facing, phase, onExit, onTownChange, onHor
       if (state.bump === 0 && host.dataset.bump) delete host.dataset.bump
       if (state.road !== previous.road) scenery = roadside(state.road)
       if (state.road !== previous.road || state.heading !== previous.heading ||
-          streetStopAt(state.position) !== previous.stop || streetTurnAt(state.position) !== previous.turn) {
+          streetStopAt(state.position) !== previous.stop || approach(state.position,state.heading) !== previous.turn ||
+          state.pending !== previous.pending) {
         previous = guide(state)
         setSign(previous)
       }
@@ -207,15 +211,18 @@ export function Windshield({ parking, facing, phase, onExit, onTownChange, onHor
     <DriveSprites source={library}/>
     <DriveHills road={sign.road} phase={phase}/>
     <canvas className="drive-road" ref={surface} aria-hidden="true"/>
-    <Dashboard wheel={wheel} needle={needle} honk={honk}/>
+    <Dashboard vehicle={vehicle} wheel={wheel} needle={needle} honk={honk}/>
     <div className="drive-signs">
       <div className="drive-name" style={{background: ROADS[sign.road].color}} role="status">
         {ROADS[sign.road].name}
         {!sign.stop && sign.next && <span><i aria-hidden="true">↑</i> {sign.next}</span>}
       </div>
-      {sign.turn && <button type="button" className="drive-link" aria-label={'Turn onto '+ROADS[sign.turn.to].name}
+      {sign.turn && <button type="button" className="drive-link drive-branch" data-left={sign.turn.side*sign.heading<0}
+        aria-pressed={!!sign.pending} aria-label={(sign.pending ? 'Cancel turn onto ' : 'Turn onto ')+ROADS[sign.turn.to].name}
         aria-keyshortcuts="T" onClick={()=>turn(true)}>
-        <DriveIcon kind="turn"/>{ROADS[sign.turn.to].name}
+        <span style={{ display: 'flex', transform: sign.turn.side * sign.heading < 0 ? 'scaleX(-1)' : undefined }}>
+          <DriveIcon kind="turn"/>
+        </span>{ROADS[sign.turn.to].name}{sign.pending && <b>× Cancel</b>}
       </button>}
       {sign.stop && <button type="button" className="drive-link drive-park" onClick={leave}>
         <b aria-hidden="true">P</b> {sign.stop.label}

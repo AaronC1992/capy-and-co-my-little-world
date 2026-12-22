@@ -70,8 +70,9 @@ describe('application initialization and artwork', () => {
     expect(count(html, 'class="globe-ground"')).toBe(1)
     expect(html).toContain('aria-keyshortcuts="ArrowLeft ArrowRight"')
     expect(html).not.toContain('class="globe-town')
-    expect(count(html, 'data-village-art=')).toBe(10)
-    expect(count(html, 'data-globe-walk=')).toBe(7)
+    expect(count(html, 'data-village-art=')).toBe(11)
+    expect(count(html, 'data-globe-walk=')).toBe(8)
+    expect(html).toContain('aria-label="Enter Garage"')
     expect(html).toContain('data-building="home" type="button" aria-label="Enter Home"')
     expect(html).toContain('data-building="salon" type="button" aria-label="Enter Salon"')
     for (const label of ['Bakery', 'Flower Shop', 'Toy Shop', 'Post Office', 'Music Shop']) {

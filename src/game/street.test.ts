@@ -4,6 +4,16 @@ import { driveStreet, JUNCTIONS, roadAt, ROADS, STREET_PARKING_RANGE, STREET_STO
 import type { RoadId } from './street'
 
 describe('Explore Street', () => {
+  it('fits the Garage between the Melody Road shops without taking any existing parking or turn zone', () => {
+    expect(STREET_STOPS).toHaveLength(11)
+    const garage = STREET_STOPS.find(s => s.id === 'garage')!
+    expect(roadAt(garage.position)).toBe('melody')
+    expect(streetDirections(garage.position)).toEqual({ left: 'Toy Shop', right: 'Music Shop' })
+    for (const other of STREET_STOPS) {
+      if (other !== garage) expect(Math.abs(other.position - garage.position)).toBeGreaterThan(2 * STREET_PARKING_RANGE)
+    }
+  })
+
   it('connects every map location and assigns each stop to its map district', () => {
     expect(STREET_STOPS.filter(stop => stop.town === CAPY_STREET.id).map(stop => stop.id).sort())
       .toEqual(CAPY_STREET_BUILDINGS.map(place => place.id).sort())

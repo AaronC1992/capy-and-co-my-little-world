@@ -1,12 +1,13 @@
 import type { Ride } from '../game/drive'
-import { ROADS, STREET_STOPS, roadAt, streetLimits, streetTurnAt } from '../game/street'
+import { signalAt } from '../game/drive'
+import { RING_LENGTH, ROADS, SIDE_STREETS, STREET_STOPS, ringPosition, roadAt, streetLimits, streetTurnAt } from '../game/street'
 import type { RoadId } from '../game/street'
 
 type Landmark = { id: string; x: number; lane: number; width: number; base: number }
 type Images = Map<string, HTMLCanvasElement>
 const meadow = { capy: '#a7cf79', willow: '#8ac896', market: '#c6d477', melody: '#bdcd87' }
 
-export function roadside(road: RoadId): Landmark[] {
+function segment(road: RoadId): Landmark[] {
   const { start, end } = ROADS[road]
   const stops = STREET_STOPS.filter(s => roadAt(s.position) === road)
   const scenery: Landmark[] = []
@@ -25,9 +26,20 @@ export function roadside(road: RoadId): Landmark[] {
   }
   stops.forEach((s,i) => scenery.push({ id: s.id, x: s.position, lane: (i%2 ? 1 : -1)*5.9, width: 6.46, base: .92 }))
   const {left,right} = streetLimits(road)
+  return scenery.filter(s => s.x >= left && s.x < right &&
+    !SIDE_STREETS.some(link => link.side*s.lane > 0 && Math.abs(link.position-s.x) < 135))
+}
+
+export function roadside(road: RoadId): Landmark[] {
+  const scenery = segment(road)
+  const { left, right } = streetLimits(road)
   for (const edge of [left,right]) {
-    const link = streetTurnAt(edge)
-    if (link) scenery.push({ id: 'gate-'+link.to, x: edge+(edge===left ? -210 : 210), lane: 0, width: 5.6, base: .95 })
+    const link = streetTurnAt(edge)!
+    const shift = edge - link.arrival
+    for (const item of segment(link.to)) {
+      if (Math.abs(item.x-link.arrival) < 1500) scenery.push({ ...item, x: item.x+shift })
+    }
+    scenery.push({ id: 'gate-'+link.to, x: edge, lane: 0, width: 5.6, base: .95 })
   }
   return scenery.sort((a,b) => a.x-b.x)
 }
@@ -66,14 +78,27 @@ export function drawRoad(ctx: CanvasRenderingContext2D, images: Images, scenery:
   }
   band(-2.035,2.035,'#75798b')
   band(-1.94,1.94,'#888da0')
-  const offset = ((position*heading)%108 + 108)%108
-  for (let d = -offset; d < 1700; d+=108) {
+  const spacing = RING_LENGTH / Math.round(RING_LENGTH/108)
+  const offset = ((ringPosition(road,position)*heading)%spacing + spacing)%spacing
+  for (let d = -offset; d < 1700; d+=spacing) {
     if (d+55>0) band(-.033,.033,'#fff3bf',scale(Math.max(-22,d)),scale(d+55))
     for (const side of [-1,1]) {
       if (d>=-15) band(side*2.27,side*3.1,'#d4ac8e',scale(d),scale(d+3))
     }
   }
   for (const side of [-1,1]) band(side*1.85,side*1.9,'#fff3dd')
+  for (const link of SIDE_STREETS) {
+    if (roadAt(link.position) !== road) continue
+    const d = (link.position-position)*heading
+    if (d < -140 || d > 1350) continue
+    const side = link.side*heading
+    const branch = (half: number, start: number, color: string) =>
+      band(side*start,side*12,color,scale(Math.max(-32,d-half)),scale(d+half))
+    branch(114,2,'#f8dcb1')
+    branch(92,1.8,'#888da0')
+    branch(4,2.8,'#fff3bf')
+    if (d > 105) band(.05,1.85,'#fff3dd',scale(d-110),scale(d-100))
+  }
   function sprite(id: string, z: number, lateral: number, width: number, base: number, opacity=1) {
     if (z < -48 || z > 1490) return
     const k = scale(z)
@@ -90,6 +115,45 @@ export function drawRoad(ctx: CanvasRenderingContext2D, images: Images, scenery:
   for (let i=0; i<scenery.length; i++) {
     const s = scenery[heading===1 ? scenery.length-1-i : i]
     sprite(s.id, (s.x-position)*heading, s.lane*heading, s.width, s.base)
+  }
+  for (const link of SIDE_STREETS) {
+    if (roadAt(link.position) !== road) continue
+    const z = (link.position-position)*heading+113
+    if (z < -30 || z > 1300) continue
+    const k = scale(z)
+    const unit = span*k/100
+    ctx.save()
+    ctx.translate(x(2.44,k),y(k))
+    ctx.scale(unit,unit)
+    ctx.globalAlpha = Math.min(1,(z+30)/44,(1300-z)/300)
+    ctx.fillStyle = '#49332f'
+    ctx.fillRect(-5,-115,10,115)
+    ctx.fillStyle = '#ffca63'
+    ctx.fillRect(-2,-98,4,94)
+    ctx.beginPath()
+    ctx.roundRect(-28,-205,56,121,17)
+    ctx.fill()
+    ctx.lineWidth = 5
+    ctx.strokeStyle = '#49332f'
+    ctx.stroke()
+    const active = signalAt(ride.signalTime)
+    const colors = ['#ff403b','#ffba16','#27eb91']
+    ;(['red','amber','green'] as const).forEach((light,i) => {
+      ctx.beginPath()
+      ctx.arc(0,-181+i*36,16,0,2*Math.PI)
+      ctx.fillStyle = '#49332f'
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(0,-181+i*36,12,0,2*Math.PI)
+      ctx.fillStyle = active===light ? colors[i] : '#60535a'
+      ctx.fill()
+      if (active === light) {
+        ctx.strokeStyle = '#fff7c1'
+        ctx.lineWidth = 2
+        ctx.stroke()
+      }
+    })
+    ctx.restore()
   }
   // Draw back to front. Nearby cars ease past the side window, never
   // through the dashboard when a driver stops in their lane.

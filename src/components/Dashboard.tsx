@@ -1,4 +1,6 @@
 import type { Ref } from 'react'
+import { PAINTS } from '../game/garage'
+import type { PlayerModel, PlayerVehicle } from '../game/garage'
 
 export function DriveIcon({ kind }: { kind: 'left'|'right'|'gas'|'brake'|'around'|'turn'|'exit' }) {
   return <svg viewBox="0 0 56 56" fill="#fff5d9" stroke="#49332f" strokeLinejoin="round" strokeLinecap="round" strokeWidth="3" aria-hidden="true">
@@ -15,31 +17,56 @@ export function DriveIcon({ kind }: { kind: 'left'|'right'|'gas'|'brake'|'around
   </svg>
 }
 
-export function Dashboard({ wheel, needle, honk }: {
+// Hood profile and trim are drawn below the driving sightline. The steering
+// refs, controls and their touch targets stay fixed for every vehicle.
+const hoods = {
+  hatchback: ['M50 589Q118 520 385 520H815Q1082 520 1150 589','M465 525L402 575H484L528 525ZM735 525L798 575H716L672 525Z'],
+  convertible: ['M50 589Q179 476 398 543Q600 565 802 543Q1021 476 1150 589','M227 541Q297 512 411 557Q323 534 227 541M973 541Q903 512 789 557Q877 534 973 541'],
+  pickup: ['M50 589L160 518H377L419 505H781L823 518H1040L1150 589','M428 516H772L801 542H399Z'],
+  camper: ['M50 589L144 548Q600 520 1056 548L1150 589','M195 551Q600 530 1005 551L973 560Q600 544 227 560Z'],
+  van: ['M50 589Q238 536 600 544Q962 536 1150 589','M530 556L570 544L600 552L634 545L674 556Z'],
+  bubble: ['M50 589Q195 583 370 524Q600 475 830 524Q1005 583 1150 589','M410 528Q600 484 790 528Q600 505 410 528'],
+  offroader: ['M50 589L108 512H301L334 529H866L899 512H1092L1150 589','M395 536H805L830 550H370Z'],
+  coupe: ['M50 589L241 522L390 542L600 516L810 542L959 522L1150 589','M535 530L588 523L571 567H496ZM665 530L612 523L629 567H704Z'],
+  wagon: ['M50 589Q129 508 266 520L436 534H764L934 520Q1071 508 1150 589','M181 538L425 545H775L1019 538L987 550H213Z'],
+  delivery: ['M50 589L132 542H1068L1150 589','M407 549H793V558H407Z'],
+} as const satisfies Record<PlayerModel, readonly [string, string]>
+
+export function Dashboard({ vehicle, wheel, needle, honk }: {
+  vehicle: PlayerVehicle
   wheel: Ref<SVGGElement>; needle: Ref<SVGGElement>; honk: () => void
 }) {
+  const { model, paint } = vehicle
+  const color = PAINTS[paint]
+  const [profile, stripe] = hoods[model]
+  const wood = model === 'wagon' || model === 'camper'
+  const square = model === 'pickup' || model === 'delivery' || model === 'offroader'
   return <>
-    <svg className="drive-frame" viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
+    <svg className="drive-frame" data-model={model} data-paint={paint} viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
       <defs>
-        <linearGradient id="bonnet" x2="0" y2="1"><stop stopColor="#a8f1cf"/><stop offset="1" stopColor="#399b91"/></linearGradient>
-        <linearGradient id="dash" x2="0" y2="1"><stop stopColor="#337d79"/><stop offset="1" stopColor="#164254"/></linearGradient>
+        <linearGradient id="bonnet" x2="0" y2="1"><stop stopColor={color}/><stop offset="1" stopColor="#fff2cf"/></linearGradient>
+        <linearGradient id="dash" x2="0" y2="1"><stop stopColor={wood ? '#bf7952' : square ? '#505969' : color}/><stop offset="1" stopColor={wood ? '#633825' : '#203745'}/></linearGradient>
       </defs>
       <path d="M-12 4Q95 36 158 0H51L226 292H164Z" fill="white" opacity=".13"/>
       <path d="M1083 5h42L920 254Z" fill="white" opacity=".16"/>
-      <path d="M50 589Q118 520 385 520H815Q1082 520 1150 589L1150 637H50Z" fill="url(#bonnet)" stroke="#30565a" strokeWidth="5"/>
-      <path d="M465 525 402 575H484L528 525ZM735 525 798 575H716L672 525Z" fill="#fff2c8" opacity=".82"/>
-      <path d="M189 553Q257 535 334 535M1011 553Q943 535 866 535" fill="none" stroke="#dbffe6" strokeWidth="6"/>
+      <g transform="translate(0 -26)">
+        <path d={profile+'V637H50Z'} fill="url(#bonnet)" stroke="#49332f" strokeWidth="5"/>
+        <path d={stripe} fill={square ? '#414955' : '#fff2c8'}/>
+        {model === 'offroader' && [181,1019].map(x=><rect key={x} x={x-29} y="500" width="58" height="20" rx="6" fill="#38464e" stroke="#49332f" strokeWidth="4"/>)}
+        {model === 'pickup' && <path d="M442 527H758" stroke={color} strokeWidth="4" strokeDasharray="6 9"/>}
+        {model === 'delivery' && <path d="M440 551H769" stroke={color} strokeWidth="4" strokeDasharray="30 9"/>}
+      </g>
       {[0,1].map(i => <g key={i} transform={i?'translate(1200 0) scale(-1 1)':undefined}>
-        <path d="M-30-25H174Q19 0 15 81Q10 414 118 566L-10 596Z" fill="#f2b967" stroke="#49332f" strokeWidth="9"/>
+        <path d="M-30-25H174Q19 0 15 81Q10 414 118 566L-10 596Z" fill={color} stroke="#49332f" strokeWidth="9"/>
         <path d="M-3 106Q-8 421 85 579" fill="none" stroke="#fff2c4" strokeWidth="12"/>
         <path d="M140 570Q290 539 520 566M330 560l-153 32" fill="none" stroke="#344753" strokeWidth="12"/>
         <path d="M142 568Q290 537 520 564" fill="none" stroke="#68848a" strokeWidth="4"/>
       </g>)}
-      <path d="M-10-2Q600 24 1210-2" stroke="#49332f" strokeWidth="9" fill="none"/>
-      <path d="M-6 550Q130 581 452 574Q600 552 748 574Q1070 581 1206 550V735H-6Z" fill="#f4ba6f" stroke="#49332f" strokeWidth="7"/>
+      {model !== 'convertible' && <path d="M-10-2Q600 24 1210-2" stroke="#49332f" strokeWidth="9" fill="none"/>}
+      <path d="M-6 550Q130 581 452 574Q600 552 748 574Q1070 581 1206 550V735H-6Z" fill={color} stroke="#49332f" strokeWidth="7"/>
       <path d="M-6 561Q130 592 452 585Q600 563 748 585Q1070 592 1206 561" stroke="#ffe5a7" strokeWidth="9" fill="none"/>
       <path d="M-6 582Q340 609 600 589Q860 609 1206 582V735H-6Z" fill="url(#dash)" stroke="#49332f" strokeWidth="5"/>
-      <path d="M-5 594Q340 621 600 601Q860 621 1205 594" stroke="#a7e1bf" strokeDasharray="7 9" strokeWidth="3" fill="none"/>
+      <path d="M-5 594Q340 621 600 601Q860 621 1205 594" stroke="#fff1c9" strokeDasharray={wood ? undefined : square ? '22 12' : '7 9'} strokeWidth="3" fill="none"/>
     </svg>
     <svg className="drive-gauge" viewBox="0 0 188 114" aria-hidden="true">
       <path d="M5 111a89 89 0 1 1 178 0" fill="#24555b" stroke="#49332f" strokeWidth="6"/>

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from 'react'
 import { CAPY_STREET, CAPY_STREET_BUILDINGS, dragLongitude, globeLayout, GLOBE_SCENE, nearestGlobeAngle, nextGlobeTown, projectGlobe, stepGlobeAngle, WILLOW_LANE, WILLOW_LANE_PLACES } from '../game/globe'
 import type { GlobeTown, Place } from '../game/globe'
-import { GlobeGround, MapCloud, StreetCarArt } from './NeighborhoodArt'
+import { GlobeGround, MapCloud } from './NeighborhoodArt'
+import { PlayerCar } from './PlayerCar'
+import type { PlayerVehicle } from '../game/garage'
 import type { DayPhase } from '../game/weather'
 import { MapSky } from './MapSky'
 import { VillageArt, VillagePaint } from './VillageArt'
@@ -28,6 +30,7 @@ const SITES: Record<Place, readonly [longitude: number, latitude: number, size: 
   'toy-shop': [-44, 32, 259, -36],
   'post-office': [37, 59, 265, 'fork'],
   'music-shop': [50, 41, 266, 'fork'],
+  garage: [12, 62, 205, 'square'],
   'willow-cottage': [-29, 39, 317, 'square'],
   'little-library': [-2, 56, 326, 'square'],
   'pond-garden': [30, 36, 341, 'square'],
@@ -37,7 +40,8 @@ const DISTRICTS = {
   [WILLOW_LANE.id]: WILLOW_LANE_PLACES,
 }
 
-export function WorldGlobe({ headingRef, towns, town, phase, onChangeTime, onSelect, onExplore, onEnter }: {
+export function WorldGlobe({ headingRef, towns, town, vehicle, phase, onChangeTime, onSelect, onExplore, onEnter }: {
+  vehicle: PlayerVehicle
   phase: DayPhase
   onChangeTime: () => void
   headingRef: Ref<HTMLHeadingElement>
@@ -230,7 +234,7 @@ export function WorldGlobe({ headingRef, towns, town, phase, onChangeTime, onSel
     <div className="globe-stop">
       <p className="sr-only" role="status">{town.name}</p>
       {town.playable ? <button className="globe-explore" type="button" onClick={() => { if (!drag.current) onExplore() }}>
-        <StreetCarArt facing={1} />
+        <PlayerCar vehicle={vehicle} />
         Explore Street
       </button> : <p className="globe-test-label">Rotation preview</p>}
     </div>

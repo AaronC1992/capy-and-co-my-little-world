@@ -12,14 +12,15 @@ export const ROADS = {
 export type RoadId = keyof typeof ROADS
 export const STREET_WIDTH = ROADS.melody.end
 export const STREET_PARKING_RANGE = 146
-const TURN_RANGE = 192
+// Nearest front door is 405 units away with a 146-unit parking radius.
+const TURN_RANGE = 248
 const END_MARGIN = 400
 
 const POSITIONS: Record<Place, number> = {
   home: 995, salon: 1805,
   bakery: 3860, 'flower-shop': 4550, 'post-office': 5240,
   'pond-garden': 7470, 'willow-cottage': 8260, 'little-library': 9100,
-  'toy-shop': 11240, 'music-shop': 11960,
+  'toy-shop': 11240, garage: 11626, 'music-shop': 11960,
 }
 
 export function roadAt(position: number): RoadId {
@@ -42,8 +43,9 @@ export function streetParking(town: string) {
   return town === WILLOW_LANE.id ? 8680 : 1400
 }
 
-function connect(a: number, b: number) {
-  return [{ position: a, to: roadAt(b), arrival: b }, { position: b, to: roadAt(a), arrival: a }]
+function connect(a: number, b: number, side: 0 | 1 = 0) {
+  // Zero means continue straight. Side is relative to increasing street coordinates.
+  return [{ position: a, to: roadAt(b), arrival: b, side }, { position: b, to: roadAt(a), arrival: a, side: -side }]
 }
 
 // The four end-to-end roads form a loop. The two residential streets also
@@ -53,12 +55,25 @@ export const JUNCTIONS = [
   ...connect(streetLimits('market').right, streetLimits('willow').left),
   ...connect(streetLimits('willow').right, streetLimits('melody').left),
   ...connect(streetLimits('melody').right, streetLimits('capy').left),
-  ...connect(streetParking(CAPY_STREET.id), streetParking(WILLOW_LANE.id)),
+  ...connect(streetParking(CAPY_STREET.id), streetParking(WILLOW_LANE.id), 1),
 ]
 export type Junction = typeof JUNCTIONS[number]
 
 export function streetTurnAt(position: number) {
-  return JUNCTIONS.find(turn => Math.abs(turn.position - position) <= TURN_RANGE)
+  return JUNCTIONS.find(turn => Math.abs(turn.position - position) <= (turn.side ? TURN_RANGE : 0))
+}
+
+export const SIDE_STREETS = JUNCTIONS.filter(link => link.side !== 0)
+export function sideTurnAt(position: number) {
+  return SIDE_STREETS.find(link => Math.abs(link.position - position) <= TURN_RANGE)
+}
+
+// Only the playable spans count toward distance along the ring. Sidewalk
+// margins still belong to the original parking and saved item coordinates.
+const roadIds = Object.keys(ROADS) as RoadId[]
+export const RING_LENGTH = STREET_WIDTH - 2 * END_MARGIN * roadIds.length
+export function ringPosition(road: RoadId, position: number) {
+  return position - END_MARGIN * (1 + 2 * roadIds.indexOf(road))
 }
 
 export function streetStopAt(position: number) {
@@ -67,7 +82,7 @@ export function streetStopAt(position: number) {
 
 const landmarks = [
   ...STREET_STOPS.map(({ position, label }) => ({ position, label, range: STREET_PARKING_RANGE })),
-  ...JUNCTIONS.map(({ position, to }) => ({ position, label: ROADS[to].name, range: TURN_RANGE })),
+  ...JUNCTIONS.map(({ position, to, side }) => ({ position, label: ROADS[to].name, range: side ? TURN_RANGE : 0 })),
 ].sort((a, b) => a.position - b.position)
 
 export function streetDirections(position: number) {

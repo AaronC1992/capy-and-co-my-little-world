@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { CAPY_STREET, CAPY_STREET_BUILDINGS, dragLongitude, globeLayout, GLOBE_PLAYABLE_TOWNS, GLOBE_SCENE, GLOBE_TEST_TOWNS, nearestGlobeAngle, nextGlobeTown, projectGlobe, stepGlobeAngle, WILLOW_LANE, WILLOW_LANE_PLACES } from './globe'
 
 describe('World map navigation', () => {
-  it('exposes seven Capy Street buildings and three Willow Lane places with a test-only cloud destination', () => {
+  it('exposes eight Capy Street buildings and three Willow Lane places with a test-only cloud destination', () => {
     expect(GLOBE_PLAYABLE_TOWNS).toEqual([CAPY_STREET, WILLOW_LANE])
     expect(CAPY_STREET_BUILDINGS.map(place => place.id))
-      .toEqual(['home', 'salon', 'bakery', 'flower-shop', 'toy-shop', 'post-office', 'music-shop'])
+      .toEqual(['home', 'salon', 'bakery', 'flower-shop', 'toy-shop', 'post-office', 'music-shop', 'garage'])
     expect(WILLOW_LANE_PLACES.map(place => place.id)).toEqual(['willow-cottage', 'little-library', 'pond-garden'])
     expect(GLOBE_TEST_TOWNS.map(({ id, playable }) => ({ id, playable }))).toEqual([
       { id: 'capy-street', playable: true },

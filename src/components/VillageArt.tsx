@@ -2,6 +2,7 @@ import { BakeryAwning, BloomSign, DoughnutSign } from './ShopTrim'
 import { memo } from 'react'
 import type { Place } from '../game/globe'
 import { ShopAccents } from './GlobeAccents'
+import { GarageFront } from './GarageFront'
 
 // Every miniature meets its path at (120, 200) in the same 240 × 216 space.
 // The exterior art is independent of the side-on street and room artwork.
@@ -347,12 +348,14 @@ function Pond() {
 }
 
 const exteriors = {
+  garage: GarageFront,
   home: Cottage, salon: Salon, bakery: Bakery, 'toy-shop': ToyShop, 'flower-shop': FlowerShop,
   'post-office': PostOffice, 'music-shop': MusicShop, 'willow-cottage': () => <Cottage willow />,
   'little-library': Library, 'pond-garden': Pond,
 }
 
 const lanterns: Record<Place, [number, number][]> = {
+  garage: [[34,132],[206,132]],
   home: [[66, 152], [174, 152]],
   salon: [[65, 152], [175, 152]],
   bakery: [[64, 154], [176, 154]],

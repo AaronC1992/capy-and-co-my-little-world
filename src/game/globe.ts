@@ -24,6 +24,7 @@ export const CAPY_STREET_BUILDINGS = [
   { id: 'home', label: 'Home' },
   { id: 'salon', label: 'Salon' },
   ...CAPY_STREET_SHOPS,
+  { id: 'garage', label: 'Garage' },
 ] as const
 export type Building = typeof CAPY_STREET_BUILDINGS[number]['id']
 export const WILLOW_LANE_PLACES = [

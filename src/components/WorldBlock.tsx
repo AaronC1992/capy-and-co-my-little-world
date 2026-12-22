@@ -11,7 +11,9 @@ import { Windshield } from './Windshield'
 import { TravelHands } from './TravelHands'
 import { Capybara } from './Capybara'
 import { Icon } from './Icon'
-import { StreetCarArt, WorldStreetArt } from './NeighborhoodArt'
+import { WorldStreetArt } from './NeighborhoodArt'
+import { PlayerCar } from './PlayerCar'
+import type { PlayerVehicle } from '../game/garage'
 import { PassingTraffic } from './StreetTraffic'
 import { useTouchTap } from './useTouchTap'
 
@@ -20,7 +22,8 @@ const streetPercent = (position: number) => `${position / STREET_WIDTH * 100}%`
 const curbPosition = (position: number) => Math.max(90, (streetStopAt(position)?.position ?? position) - 114)
 const panoramaStyle = { width: `max(${STREET_WIDTH / 17.7}cqw, ${STREET_WIDTH / 11.4}svh)` }
 
-export function WorldStreet({ headingRef, look, phase, parking, heading, onEnter, onTownChange, onHorn }: {
+export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading, onEnter, onTownChange, onHorn }: {
+  vehicle: PlayerVehicle
   headingRef: Ref<HTMLHeadingElement>
   look: Look
   phase: DayPhase
@@ -47,14 +50,14 @@ export function WorldStreet({ headingRef, look, phase, parking, heading, onEnter
     if (seated) return
     const track = panorama.current!
     const scene = track.parentElement!
-    const vehicle = car.current!
+    const parkedCar = car.current!
     const resize = () => {
       const width = track.clientWidth
       const x = parked / STREET_WIDTH * width
       const camera = Math.max(scene.clientWidth - end / STREET_WIDTH * width,
         Math.min(-start / STREET_WIDTH * width, scene.clientWidth / 2 - x))
       track.style.transform = `translate3d(${camera}px, 0, 0)`
-      vehicle.style.transform = `translate3d(${x}px, 0, 0)`
+      parkedCar.style.transform = `translate3d(${x}px, 0, 0)`
     }
     resize()
     const observer = new ResizeObserver(resize)
@@ -103,7 +106,7 @@ export function WorldStreet({ headingRef, look, phase, parking, heading, onEnter
   return <section className="world-block world-street" aria-labelledby="world-title"
     data-road={road} data-seated={seated} style={{ '--street-color': color } as CSSProperties}>
     <h1 className="sr-only" id="world-title" ref={headingRef} tabIndex={-1}>Explore Street</h1>
-    {seated && <Windshield parking={parked} facing={facing} phase={phase}
+    {seated && <Windshield vehicle={vehicle} parking={parked} facing={facing} phase={phase}
       onExit={park} onTownChange={onTownChange} onHorn={onHorn}/>}
     <div className="world-scene" hidden={seated} inert={seated}>
       <div className="street-panorama" ref={panorama} style={panoramaStyle}>
@@ -127,7 +130,7 @@ export function WorldStreet({ headingRef, look, phase, parking, heading, onEnter
         <button ref={car} type="button" className="street-vehicle"
           data-seated={false} data-moving={false} data-loading={pickup?.overCar ?? false}
           aria-label="Get in the parked car" {...tapCar}>
-          <StreetCarArt facing={facing} />
+          <PlayerCar vehicle={vehicle} facing={facing} />
         </button>
       </div>
     </div>
