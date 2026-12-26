@@ -22,8 +22,16 @@ export const MODELS = [
   { id: 'coupe', name: 'Sport coupe', paint: 'plum' },
   { id: 'wagon', name: 'Retro wagon', paint: 'cherry' },
   { id: 'delivery', name: 'Delivery truck', paint: 'honey' },
+  { id: 'motorcycle', name: 'Motorcycle', paint: 'cherry' },
+  { id: 'moped', name: 'Moped', paint: 'lagoon' },
 ] as const satisfies readonly { id: string; name: string; paint: Paint }[]
 export type PlayerModel = typeof MODELS[number]['id']
+export type BikeModel = 'motorcycle' | 'moped'
+export type CarModel = Exclude<PlayerModel, BikeModel>
+export function isBike(model: PlayerModel): model is BikeModel {
+  return model === 'motorcycle' || model === 'moped'
+}
+
 export const WHEELS = ['classic', 'daisy', 'rally', 'whitewall'] as const
 export type Wheels = typeof WHEELS[number]
 export type GarageState = {

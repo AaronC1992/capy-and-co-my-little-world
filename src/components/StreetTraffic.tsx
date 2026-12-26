@@ -60,12 +60,12 @@ const paint = {
   'flower-truck': ['#9bbd93', '#507c62'], roadster: ['#7eb3d5', '#476c93'],
 }
 
-const NeighborVehicle = memo(function NeighborVehicle({ kind }: { kind: Vehicle }) {
-  const [body, trim] = paint[kind]
+export const NeighborVehicle = memo(function NeighborVehicle({ kind, sprite }: { kind: Vehicle; sprite?: string }) {
+  const [body, trim] = sprite ? [sprite, '#49332f'] : paint[kind]
   const bus = kind === 'school-bus'
   const van = kind === 'post-van'
   const open = kind === 'roadster'
-  return <svg viewBox="0 0 260 146" strokeLinejoin="round" strokeLinecap="round" fill={body} stroke={trim} strokeWidth="3">
+  return <svg data-sprite={sprite ? kind+'-side' : undefined} viewBox="0 0 260 146" strokeLinejoin="round" strokeLinecap="round" fill={body} stroke={trim} strokeWidth="3">
     <ellipse cx="129" cy="134" rx="124" ry="9" stroke="none" fill="#52605d" opacity=".34" />
     {van && <g>
       <rect x="120" y="23" width="123" height="86" rx="13" fill="#fff2d5" />

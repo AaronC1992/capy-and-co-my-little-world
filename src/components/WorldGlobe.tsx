@@ -35,6 +35,21 @@ const SITES: Record<Place, readonly [longitude: number, latitude: number, size: 
   'little-library': [-2, 56, 326, 'square'],
   'pond-garden': [30, 36, 341, 'square'],
 }
+// Use the extra vertical space on phones. Ground paths and button positions
+// share these coordinates so the art and tap targets turn together.
+const PHONE_SITES: typeof SITES = {
+  bakery: [-64, 62, 424, -31],
+  'flower-shop': [0, 69, 440, 'square'],
+  'post-office': [64, 62, 424, 'fork'],
+  home: [-29, 46, 410, 'square'],
+  salon: [29, 46, 410, 'fork'],
+  'toy-shop': [-36, 29, 383, -36],
+  garage: [0, 32, 365, 0],
+  'music-shop': [36, 29, 383, 36],
+  'willow-cottage': [-30, 40, 507, 'square'],
+  'little-library': [0, 61, 548, 'square'],
+  'pond-garden': [30, 40, 507, 'square'],
+}
 const DISTRICTS = {
   [CAPY_STREET.id]: CAPY_STREET_BUILDINGS,
   [WILLOW_LANE.id]: WILLOW_LANE_PLACES,
@@ -68,13 +83,20 @@ export function WorldGlobe({ headingRef, towns, town, vehicle, phase, onChangeTi
     cancelAnimationFrame(animation.current)
     cancelAnimationFrame(dragFrame.current)
   }, [])
+  const [portrait, setPortrait] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(orientation: portrait)').matches)
+  useEffect(() => {
+    const media = matchMedia('(orientation: portrait)')
+    const update = () => setPortrait(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
   const districts = useMemo(() => layout.districts.map(({ town: destination, bearing }) => ({
-    destination, bearing,
+    destination, bearing, portrait,
     stops: DISTRICTS[destination.id]?.map(building => {
-      const [offset, latitude, size, junction] = SITES[building.id]
+      const [offset, latitude, size, junction] = (portrait ? PHONE_SITES : SITES)[building.id]
       return { ...building, longitude: bearing + offset, latitude, size, junction }
     }),
-  })), [layout])
+  })), [layout, portrait])
 
   function showAngle(value: number) {
     displayedAngle.current = value
@@ -208,9 +230,13 @@ export function WorldGlobe({ headingRef, towns, town, vehicle, phase, onChangeTi
       {districts.map(({ destination, bearing, stops }) => <div key={destination.id} className="globe-district" data-landmark={destination.id}>
         {stops ? stops.map(building => {
           const point = projectGlobe(building.longitude, building.latitude, angle)
+          // High-latitude phone sites can peek over the opposite horizon.
+          // Fade them out by the point where their tap targets go inert.
+          const fade = portrait ? Math.max(0, Math.min(1,(point.depth-.13)*5)) : undefined
           const width = building.size * (.50 + Math.max(0, point.depth) * .58) * layout.districtWidth * 2 / layout.diameter
           return <button key={building.id} className="globe-building globe-landmark" data-building={building.id} type="button"
             aria-label={`Enter ${building.label}`} style={{ ...landmarkStyle(point, width),
+              ...(portrait ? { opacity: fade } : {}),
               '--building-lean': `${point.lean}deg`,
             } as CSSProperties}
             inert={point.depth < .13 || point.x < 38 || point.x > GLOBE_SCENE.width - 38}

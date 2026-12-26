@@ -6,16 +6,20 @@ The game fills the browser viewport. Open **Game menu** and choose **Full screen
 
 **My Little World** opens on a close view of the world's curved horizon. Swipe sideways, drag, or use the Left and Right Arrow keys to bring Capy Street and Willow Lane into view. Tap a location to enter it from the map, or choose **Explore Street** in either neighborhood to start at the curb.
 
-Drag your character into the parked car. Hold a driving arrow and follow the signs. At a junction, tap the glowing sign to turn. Tap **Horn** to say hello to the capybaras driving past. On a keyboard, use **←** and **→** to drive, **↑** to turn and **H** to honk.
+Visit the **Garage** to choose from 12 vehicles, including a motorcycle and a step-through moped. Each remembers its own paint and wheels. The reset button restores just the selected vehicle.
+
+Tap the parked vehicle or drag your character to it. Hold the green pedal to drive and use the yellow arrows to steer. The red pedal brakes. To change lanes, steer briefly and release. To make a U-turn, slow down and hold the steering arrow toward the opposite lane as you drive. With a mouse, drag sideways on the green pedal to steer.
+
+On a keyboard, use **↑ / W** to drive, **↓ / S** to brake, **← / A** and **→ / D** to steer, **H** to honk and **E** to get out.
 
 | Street | Places to visit |
 | --- | --- |
 | Capy Street | Home, Salon |
 | Market Row | Bakery, Flower Shop, Post Office |
 | Willow Lane | Pond Garden, Willow Cottage, Little Library |
-| Melody Road | Toy Shop, Music Shop |
+| Melody Road | Toy Shop, Garage, Music Shop |
 
-The four streets form a loop. The crossroads between Home and the Salon leads straight to Willow Lane. Tap the car to get out near a stop, then tap the building to enter. **Back to street** returns you to your parked car. **Map** is available throughout the trip.
+The four streets form a loop. Between Home and the Salon, steer into the side street for Willow Lane. Follow it to the far end and steer left or right onto Willow Lane. At a stop, tap **P** to park, then tap the building to enter. **Back to street** returns you to your parked vehicle. **Map** is available throughout the trip.
 
 Capy Street has seven buildings. Visit Home and the Salon, serve a pastry at the Bakery, build a bouquet at the Flower Shop, play with the train and find five hidden surprises at the Toy Shop, mail a stamped letter at the Post Office, or play a tune at the Music Shop.
 

@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import type { Ref } from 'react'
-import { MODELS, PAINTS, resetCar, vehicleFor, WHEELS } from '../game/garage'
+import { isBike, MODELS, PAINTS, resetCar, vehicleFor, WHEELS } from '../game/garage'
 import type { GarageState, Paint } from '../game/garage'
 import { isPet } from '../game/model'
 import type { Look } from '../game/model'
@@ -55,6 +55,7 @@ export function Garage({ headingRef, garage, look, onChange }: {
 }) {
   const hands = useContext(TravelHands)?.home
   const vehicle = vehicleFor(garage)
+  const resetLabel = isBike(vehicle.model) ? `Reset this ${vehicle.model}` : 'Reset this car'
   return <section className="garage" aria-labelledby="world-title">
     <h1 tabIndex={-1} ref={headingRef} id="world-title">Garage</h1>
     <div className="garage-bay">
@@ -64,7 +65,7 @@ export function Garage({ headingRef, garage, look, onChange }: {
           onClick={()=>onChange({ ...garage, wheels: { ...garage.wheels, [vehicle.model]: style } })}>
           <svg viewBox="-21 -21 42 42" aria-hidden="true"><Wheel style={style} color={PAINTS[vehicle.paint]}/></svg>
         </button>)}
-        <button type="button" aria-label="Reset this car" title="Reset this car" onClick={()=>onChange(resetCar(garage))}>
+        <button type="button" aria-label={resetLabel} title={resetLabel} onClick={()=>onChange(resetCar(garage))}>
           <svg viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#49332f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 16A14 14 0 1 1 9 29M7 6V17H18"/>
           </svg>
@@ -87,7 +88,7 @@ export function Garage({ headingRef, garage, look, onChange }: {
         </button>)}
       </div>
     </div>
-    <div className="garage-models" role="group" aria-label="Choose a car">
+    <div className="garage-models" role="group" aria-label="Choose a vehicle">
       {MODELS.map(({ id, name })=><button key={id} type="button" aria-label={name} aria-pressed={id === vehicle.model}
         onClick={()=>onChange({ ...garage, selected: id })}>
         <PlayerCar vehicle={vehicleFor(garage, id)}/><span>{name}</span>

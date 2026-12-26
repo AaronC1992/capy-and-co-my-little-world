@@ -1,5 +1,5 @@
-import { PAINTS } from '../game/garage'
-import type { PlayerModel, PlayerVehicle, Wheels } from '../game/garage'
+import { isBike, PAINTS } from '../game/garage'
+import type { CarModel, PlayerVehicle, Wheels } from '../game/garage'
 
 const ink = '#49332f'
 const glass = '#b6e8ec'
@@ -28,9 +28,9 @@ const shells = {
     'M29 27H56V53H19ZM64 27H96V53H64ZM105 27H127L150 53H105Z',45,171,17,198,69],
   delivery: ['M20 93V74H131V29H167Q177 29 184 43L200 65V94Z',
     'M141 38H167Q176 40 187 64H141Z',46,168,16,193,76],
-} as const satisfies Record<PlayerModel, readonly [string,string,number,number,number,number,number]>
+} as const satisfies Record<CarModel, readonly [string,string,number,number,number,number,number]>
 
-function Details({ model, color }: { model: PlayerModel; color: string }) {
+function Details({ model, color }: { model: CarModel; color: string }) {
   switch (model) {
     case 'hatchback': return <path d="M27 64Q84 59 173 65M96 57L92 89M81 68H89M153 68H162" stroke={trim} fill="none"/>
     case 'convertible': return <>
@@ -111,24 +111,110 @@ export function Wheel({ style, color }: { style: Wheels; color: string }) {
   </g>
 }
 
-export function PlayerCar({ vehicle, facing = 1 }: { vehicle: PlayerVehicle; facing?: -1 | 1 }) {
-  const { model, paint } = vehicle
-  const color = PAINTS[paint]
+function CarBody({ model, color, wheels }: { model: CarModel; color: string; wheels: Wheels }) {
   const [body, windows, rear, front, radius, lamp, level] = shells[model]
   const y = 111 - radius
+  return <>
+    <path d={body} fill={color} strokeWidth="3.4"/>
+    <path d={windows} fill={glass}/>
+    <path d={body} stroke="none" fill="#583243" opacity=".15" style={{ clipPath: 'inset(75% 0 0)' }}/>
+    <Details model={model} color={color}/>
+    <ellipse cx={lamp} cy={level} rx="5.7" ry="7" fill="#fff29f" strokeWidth="2"/>
+    <rect x={rear - radius - 16} y={y - 19} width="8" height="9" rx="2" fill="#e74e40" strokeWidth="1.9"/>
+    {[rear,front].map(x => <g key={x} transform={`translate(${x} ${y}) scale(${radius/18})`}>
+      <Wheel style={wheels} color={color}/>
+    </g>)}
+  </>
+}
+
+function Motorcycle({ color }: { color: string }) {
+  return <>
+    {/* Rear mudguard, saddle and sprung swingarm */}
+    <path d="M17 69Q23 44 53 44L92 56L83 81Q68 47 30 65Z" fill={color}/>
+    <path d="M26 59Q37 51 50 52" stroke={trim} strokeWidth="4"/>
+    <rect x="13" y="55" width="12" height="10" rx="4" fill="#ff6957"/>
+    <path d="M48 87L73 54L100 89Z" fill="#839aa4"/>
+    <path d="M61 63L72 68M58 68L69 73M54 73L65 78" stroke="#ffbf48" strokeWidth="4"/>
+    <path d="M60 51H145L131 94H92Z" fill="#43515a"/>
+    <path d="M38 45Q33 31 50 33L85 40H102V53Q56 55 38 45Z" fill="#985536"/>
+    <path d="M43 39L77 45" stroke="#ffd994" strokeWidth="2" strokeDasharray="3 4"/>
+    {/* Finned engine, crankcase and polished exhaust */}
+    <path d="M115 68Q150 93 121 94H72" strokeWidth="12"/>
+    <path d="M115 68Q150 93 121 94H72" stroke="#bad6d8" strokeWidth="7"/>
+    <path d="M85 94L32 79Q26 78 26 86L28 92L85 100Z" fill="#94a6b2"/>
+    <path d="M35 84L75 93" stroke="#fff8e3"/>
+    <path d="M85 56H131L116 83H94Z" fill="#b1cdd2"/>
+    <path d="M91 64H123M94 70H120M97 76H117" strokeWidth="3.5"/>
+    <circle cx="101" cy="87" r="13" fill="#798996"/>
+    <circle cx="101" cy="87" r="7" fill={trim}/>
+    <path d="M78 93H91" strokeWidth="6"/>
+    {/* Telescopic fork, swept bars, mirror and lamp */}
+    <path d="M145 68Q169 40 200 67Q206 78 196 73Q175 52 150 75Z" fill={color}/>
+    <path d="M138 24L147 20L177 84Q178 92 169 91Z" fill="#a2c2c7"/>
+    <path d="M166 78L157 57" stroke="#fff8e3" strokeWidth="3"/>
+    <circle cx="172" cy="87" r="4" fill="#ffd277" strokeWidth="2"/>
+    <path d="M137 32L126 16L117 18" strokeWidth="7"/>
+    <path d="M127 17L135 9" strokeWidth="3"/>
+    <ellipse cx="140" cy="9" rx="9" ry="6" fill={glass}/>
+    <path d="M142 36Q143 20 164 22V45Q144 49 142 36Z" fill={color}/>
+    <ellipse cx="164" cy="33" rx="7" ry="12" fill="#ffdc68"/>
+    <path d="M164 27Q161 30 163 35" stroke="#fffbe0"/>
+    {/* Enamel teardrop tank with a little wing badge */}
+    <rect x="111" y="23" width="15" height="9" rx="4" fill="#a9c2c9"/>
+    <path d="M86 48Q92 32 111 28Q130 24 141 41Q148 59 120 60L99 57Q83 55 86 48Z" fill={color} strokeWidth="3.5"/>
+    <path d="M98 40Q109 31 122 33" stroke="white" opacity=".73" strokeWidth="4"/>
+    <path d="M103 46H124L120 54H111Z" fill={trim} stroke="none"/>
+    <circle cx="124" cy="48" r="6" fill="#ffcb42" strokeWidth="2"/>
+  </>
+}
+
+function Moped({ color }: { color: string }) {
+  return <>
+    {/* Low floorboard with an open step-through and curved leg shield */}
+    <path d="M140 68Q155 60 168 75L170 93H161Z" fill="#adbdc3"/>
+    <path d="M143 87Q149 61 176 69Q189 74 190 87Q170 78 143 87Z" fill={color}/>
+    <path d="M156 75Q165 71 176 76" stroke={trim}/>
+    <path d="M60 48H92Q90 73 103 77H126Q144 76 132 43L130 27L145 25Q162 42 155 61Q148 70 144 84Q141 90 132 90H75Z" fill={color} strokeWidth="3.5"/>
+    <path d="M95 80H128Q151 79 137 39" stroke={trim} strokeWidth="5"/>
+    <path d="M102 76H127" strokeWidth="4"/>
+    <path d="M144 25L128 20L114 23" strokeWidth="7"/>
+    <path d="M132 21L127 10"/>
+    <ellipse cx="123" cy="9" rx="9" ry="6" fill={glass}/>
+    <path d="M132 28Q128 15 157 16V36Q135 39 132 28Z" fill={color}/>
+    <ellipse cx="158" cy="26" rx="6" ry="10" fill="#ffe077"/>
+    <path d="M157 22V26" stroke="#ffffe4"/>
+    {/* Woven basket */}
+    <path d="M154 46H192L187 64H159Z" fill="#efac58"/>
+    <path d="M163 50L165 61M172 50V61M182 50L180 61M159 55H188" stroke="#b76d3b" strokeWidth="2"/>
+    <rect x="152" y="41" width="42" height="7" rx="3.5" fill="#ffda88"/>
+    {/* Piped bench seat and skirt with a daisy medallion */}
+    <path d="M19 71Q23 45 57 44H85Q97 55 93 83L75 87H20Z" fill={trim}/>
+    <rect x="16" y="59" width="10" height="15" rx="4" fill="#f85f54"/>
+    <path d="M30 48Q26 35 38 34H87Q99 35 95 47Q75 52 30 48Z" fill="#975236"/>
+    <path d="M36 41H88" stroke="#ffdcaa" strokeWidth="2" strokeDasharray="4 4"/>
+    <path d="M23 79Q26 56 55 54Q93 49 97 78Q100 88 87 88H31Q21 87 23 79Z" fill={color} strokeWidth="3.4"/>
+    <path d="M32 69Q42 57 58 60M35 78H53" stroke="white" strokeWidth="4" opacity=".7"/>
+    <g transform="translate(75 71)" strokeWidth="1.6" fill="#fff8e2">
+      {[0,72,144,216,288].map(a=><ellipse key={a} transform={`rotate(${a})`} cy="-6" rx="4.5" ry="5.5"/>)}
+      <circle r="4.6" fill="#ffb637"/>
+    </g>
+  </>
+}
+
+export function PlayerCar({ vehicle, facing = 1 }: { vehicle: PlayerVehicle; facing?: -1 | 1 }) {
+  const { model, paint, wheels } = vehicle
+  const color = PAINTS[paint]
+  const motorcycle = model === 'motorcycle'
   return <svg viewBox="0 0 220 113" className="street-car" aria-hidden="true" data-model={model} data-paint={paint}
     stroke={ink} strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" fill="none">
     <g transform={facing === 1 ? undefined : 'translate(220 0) scale(-1 1)'}>
       <ellipse cx="110" cy="105" rx={model === 'bubble' ? 74 : 101} ry="7" stroke="none" fill="#46312e" opacity=".21"/>
-      <path d={body} fill={color} strokeWidth="3.4"/>
-      <path d={windows} fill={glass}/>
-      <path d={body} stroke="none" fill="#583243" opacity=".15" style={{ clipPath: 'inset(75% 0 0)' }}/>
-      <Details model={model} color={color}/>
-      <ellipse cx={lamp} cy={level} rx="5.7" ry="7" fill="#fff29f" strokeWidth="2"/>
-      <rect x={rear - radius - 16} y={y - 19} width="8" height="9" rx="2" fill="#e74e40" strokeWidth="1.9"/>
-      {[rear,front].map(x => <g key={x} transform={`translate(${x} ${y}) scale(${radius/18})`}>
-        <Wheel style={vehicle.wheels} color={color}/>
-      </g>)}
+      {isBike(model) ? <>
+        {(motorcycle ? [48,172] : [51,165]).map(x => <g key={x} transform={motorcycle ? `translate(${x} 87) scale(1.333)` : `translate(${x} 93)`}>
+          <Wheel style={wheels} color={color}/>
+        </g>)}
+        {motorcycle ? <Motorcycle color={color}/> : <Moped color={color}/>}
+      </> : <CarBody model={model} color={color} wheels={wheels}/>}
     </g>
   </svg>
 }

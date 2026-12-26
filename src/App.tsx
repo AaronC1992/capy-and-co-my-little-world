@@ -704,7 +704,7 @@ export default function App({ initialView = 'globe' }: { initialView?: 'globe' |
 
   function customizeVehicle(next: GarageState) {
     setGarage(next)
-    if (!saveGarage(browserStorage, next)) setStorageError('Car changes could not be saved in this browser.')
+    if (!saveGarage(browserStorage, next)) setStorageError('Garage changes could not be saved in this browser.')
   }
 
   function discoverPet(pet: PetId) {

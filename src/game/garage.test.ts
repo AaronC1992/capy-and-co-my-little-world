@@ -18,10 +18,11 @@ describe('World Garage', () => {
     expect(vehicleFor(state).paint).toBe('blueberry')
   })
 
-  it('remembers ten independent models and paints without writing to other saves', () => {
+  it('remembers twelve independent models and paints without writing to other saves', () => {
     const data = new Map<string, string>()
     const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key,value) }
-    expect(new Set(MODELS.map(m => m.id)).size).toBe(10)
+    expect(MODELS).toHaveLength(12)
+    expect(new Set(MODELS.map(m => m.id)).size).toBe(12)
     for (const { id } of MODELS) {
       const { paints } = loadGarage(storage)
       expect(saveGarage(storage, { selected: id, paints: { ...paints, [id]: 'cream' } })).toBe(true)
@@ -30,6 +31,39 @@ describe('World Garage', () => {
     const loaded = loadGarage(storage)
     for (const { id } of MODELS) expect(vehicleFor(loaded,id).paint).toBe('cream')
     expect([...data.keys()]).toEqual([GARAGE_KEY])
+  })
+
+  it('extends a v1 car save and resets a bike independently of both its neighbors', () => {
+    let raw = '{"selected":"coupe","paints":{"coupe":"honey"},"wheels":{"coupe":"rally"}}'
+    const store = { getItem: () => raw, setItem: (_key:string, value:string) => { raw = value } }
+    const old = loadGarage(store)
+    const car = vehicleFor(old)
+    expect(car).toEqual({ model: 'coupe', paint: 'honey', wheels: 'rally' })
+    expect(vehicleFor(old,'motorcycle')).toEqual({ model: 'motorcycle', paint: 'cherry', wheels: 'classic' })
+    expect(vehicleFor(old,'moped')).toEqual({ model: 'moped', paint: 'lagoon', wheels: 'classic' })
+    saveGarage(store, {
+      selected: 'moped',
+      paints: { ...old.paints, motorcycle: 'plum', moped: 'blossom' },
+      wheels: { ...old.wheels, motorcycle: 'whitewall', moped: 'daisy' },
+    })
+    const both = loadGarage(store)
+    expect(vehicleFor(both)).toEqual({ model: 'moped', paint: 'blossom', wheels: 'daisy' })
+    expect(vehicleFor(both,'motorcycle')).toEqual({ model: 'motorcycle', paint: 'plum', wheels: 'whitewall' })
+    for (const selected of ['moped','motorcycle'] as const) {
+      saveGarage(store, resetCar({ ...both, selected }))
+      const after = loadGarage(store)
+      const other = selected === 'moped' ? 'motorcycle' : 'moped'
+      expect(vehicleFor(after)).toEqual(vehicleFor(old,selected))
+      expect(vehicleFor(after,other)).toEqual(vehicleFor(both,other))
+      expect(vehicleFor(after,'coupe')).toEqual(car)
+    }
+  })
+
+  it('ignores malformed bike overrides without losing a valid selection', () => {
+    const raw = '{"selected":"moped","paints":{"moped":"__proto__","motorcycle":"pear"},"wheels":{"moped":[]}}'
+    const state = loadGarage({ getItem: () => raw, setItem() {} })
+    expect(vehicleFor(state)).toEqual({ model:'moped', paint:'lagoon', wheels:'classic' })
+    expect(vehicleFor(state,'motorcycle').paint).toBe('pear')
   })
 
   it('validates wheels and resets only the selected vehicle', () => {

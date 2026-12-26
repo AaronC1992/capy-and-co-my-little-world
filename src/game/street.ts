@@ -45,7 +45,8 @@ export function streetParking(town: string) {
 
 function connect(a: number, b: number, side: 0 | 1 = 0) {
   // Zero means continue straight. Side is relative to increasing street coordinates.
-  return [{ position: a, to: roadAt(b), arrival: b, side }, { position: b, to: roadAt(a), arrival: a, side: -side }]
+  // The two clockwise lanes face opposite directions across the shortcut.
+  return [{ position: a, to: roadAt(b), arrival: b, side }, { position: b, to: roadAt(a), arrival: a, side }]
 }
 
 // The four end-to-end roads form a loop. The two residential streets also

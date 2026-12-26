@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { PointerEvent } from 'react'
-import { roadAt, ROADS, streetDirections, streetStopAt } from '../game/street'
-import { approach, startRide, stepRide, toggleTurn, TOP_SPEED, turnAround } from '../game/drive'
+import type { PointerEvent, RefObject } from 'react'
+import { roadAt, ROADS, SIDE_STREETS, streetDirections, streetStopAt } from '../game/street'
+import { startRide, stepRide, TOP_SPEED } from '../game/drive'
 import type { Heading, Ride } from '../game/drive'
 import type { DayPhase } from '../game/weather'
 import { DriveHills, DriveSprites, loadDriveSprites } from './DriveArt'
 import { Dashboard, DriveIcon } from './Dashboard'
-import type { PlayerVehicle } from '../game/garage'
-import { drawRoad, roadside } from './driveRoad'
+import { isBike, type PlayerVehicle } from '../game/garage'
+import { drawRoad } from './driveRoad'
 import './driving.css'
 
 const actions = ['left','right','brake','gas'] as const
@@ -22,12 +22,17 @@ const controls = {
 }
 type Press = { action: Action; origin?: number; steer?: number; until?: number }
 
-function guide({ road, position, heading, pending }: Pick<Ride, 'road'|'position'|'heading'|'pending'>) {
-  const next = streetDirections(position)
-  return { road, heading, pending, turn: approach(position,heading), stop: streetStopAt(position), next: heading === 1 ? next.right : next.left }
+function branchAhead(position: number,heading: Heading) {
+  return SIDE_STREETS.find(j => (j.position-position)*heading >= -55 && (j.position-position)*heading < 500)
 }
 
-export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChange, onHorn }: {
+function guide({ road, position, heading, link }: Pick<Ride, 'road'|'position'|'heading'|'link'>) {
+  const next = streetDirections(position)
+  return { road, heading, link, branch: branchAhead(position,heading), stop: streetStopAt(position), next: heading === 1 ? next.right : next.left }
+}
+
+export function Windshield({ ride, parking, facing, phase, vehicle, onExit, onTownChange, onHorn }: {
+  ride: RefObject<Ride | null>
   vehicle: PlayerVehicle
   parking: number
   facing: Heading
@@ -36,12 +41,12 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
   onTownChange: (town: string) => void
   onHorn: () => void
 }) {
-  const ride = useRef<Ride | null>(null)
-  const [sign, setSign] = useState(() => guide({ position: parking, heading: facing, road: roadAt(parking) }))
+  const [sign, setSign] = useState(() => guide(ride.current ?? { position: parking, heading: facing, link: false, road: roadAt(parking) }))
   const root = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLCanvasElement>(null)
   const library = useRef<HTMLDivElement>(null)
   const wheel = useRef<SVGGElement>(null)
+  const bike = isBike(vehicle.model)
   const needle = useRef<SVGGElement>(null)
   const presses = useRef(new Map<number|string,Press>())
   const [beep, setBeep] = useState(false)
@@ -56,19 +61,7 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
 
   function release() {
     presses.current.clear()
-    if (ride.current) ride.current.speed = ride.current.wheel = ride.current.steeringTime = 0
-  }
-
-  function turn(junction: boolean) {
-    if (!ride.current) return
-    if (junction) {
-      toggleTurn(ride.current)
-    } else {
-      release()
-      turnAround(ride.current)
-    }
-    setSign(guide(ride.current))
-    root.current?.focus({ preventScroll: true })
+    if (ride.current) ride.current.speed = ride.current.wheel = 0
   }
 
   function leave() {
@@ -80,7 +73,7 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
   useLayoutEffect(() => { onTownChange(ROADS[sign.road].town) }, [sign.road, onTownChange])
 
   useLayoutEffect(() => {
-    ride.current = startRide(parking, facing)
+    ride.current ??= startRide(parking, facing)
     const host = root.current!
     const canvas = surface.current!
     const ctx = canvas.getContext('2d')!
@@ -90,13 +83,14 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
     const low = !!host.closest('[data-low-power="true"]')
     loadDriveSprites(library.current!, images, low)
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-pedal]'))
-    let scenery = roadside(ride.current.road)
+    const sky = host.querySelector<SVGSVGElement>('.drive-hills')!
     let previous = guide(ride.current)
     let last = performance.now()
     let frame = 0
     let lastRotation: number | undefined
     let lastSpeed: number | undefined
     const resize = () => {
+      if (canvas.width && canvas.height && (canvas.width > canvas.height) !== (host.clientWidth > host.clientHeight)) release()
       const ratio = Math.min(devicePixelRatio, low ? 1 : 1.65, (low ? 1160 : 1920)/host.clientWidth)
       canvas.width = Math.max(1,Math.round(host.clientWidth*ratio))
       canvas.height = Math.max(1,Math.round(host.clientHeight*ratio))
@@ -109,7 +103,7 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
       if (now - last < (low || reduced.matches ? 32 : 15)) return
       const dt = (now-last)/1000
       last = now
-      if (document.hidden || document.activeElement?.closest('dialog')) return
+      if (document.hidden || document.activeElement?.closest('dialog')) { release(); return }
       const state = ride.current!
       let gas = false, brake = false, steer = 0
       for (const [key, input] of presses.current) {
@@ -127,15 +121,17 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
       const bumped = stepRide(state, {gas, brake, steer}, dt)
       if (bumped) host.dataset.bump = 'true'
       if (state.bump === 0 && host.dataset.bump) delete host.dataset.bump
-      if (state.road !== previous.road) scenery = roadside(state.road)
       if (state.road !== previous.road || state.heading !== previous.heading ||
-          streetStopAt(state.position) !== previous.stop || approach(state.position,state.heading) !== previous.turn ||
-          state.pending !== previous.pending) {
+          streetStopAt(state.position) !== previous.stop || state.link !== previous.link ||
+          branchAhead(state.position,state.heading) !== previous.branch) {
         previous = guide(state)
         setSign(previous)
       }
-      drawRoad(ctx, images, scenery, state, still)
-      const rotation = Math.round(state.wheel * (still ? 14 : 58))
+      drawRoad(ctx, images, state, still)
+      if (!still) sky.style.transform = 'translateX('+(-5*Math.sin(state.yaw))+'%)'
+      const rotation = bike
+        ? Math.round(state.wheel * (still ? 10 : 60)) / 10
+        : Math.round(state.wheel * (still ? 14 : 58))
       const speed = Math.round(116 * state.speed / TOP_SPEED - 58)
       if (wheel.current && rotation !== lastRotation) wheel.current.style.transform = 'rotate('+rotation+'deg)'
       if (needle.current && speed !== lastSpeed) needle.current.style.transform = 'rotate('+speed+'deg)'
@@ -145,16 +141,20 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
     frame = requestAnimationFrame(tick)
     const clear = () => { release(); last = performance.now() }
     window.addEventListener('blur', clear)
+    window.addEventListener('pagehide', clear)
+    window.addEventListener('orientationchange', clear)
     document.addEventListener('visibilitychange', clear)
     return () => {
       clear()
       cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('blur', clear)
+      window.removeEventListener('pagehide', clear)
+      window.removeEventListener('orientationchange', clear)
       document.removeEventListener('visibilitychange', clear)
       clearTimeout(hornTimer.current)
     }
-  }, [parking, facing])
+  }, [parking, facing, ride, bike])
 
   const driveKey = useEffectEvent((event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return
@@ -164,8 +164,6 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
         if (!event.repeat) presses.current.set(key,{action:keys[key]})
       } else if (!event.repeat) {
         if (key === 'h') honk()
-        if (key === 'u') turn(false)
-        if (key === 't') turn(true)
         if (key === 'e') leave()
       }
   })
@@ -192,12 +190,12 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
       }}
       onPointerMove={e => {
         const press = presses.current.get(e.pointerId)
-        if (press?.action !== 'gas' || press.origin === undefined) return
+        if (e.pointerType === 'touch' || press?.action !== 'gas' || press.origin === undefined) return
         // With a mouse, pull the accelerator sideways to steer while driving.
         const dx = e.clientX - press.origin
         press.steer = Math.sign(dx)*Math.max(0,Math.abs(dx)-10)/55
       }}
-      onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}
+      onPointerUp={lift} onPointerCancel={release} onLostPointerCapture={lift}
       onClick={e => {
         if (e.detail === 0) presses.current.set(action,{action,until:performance.now()+260})
       }}>
@@ -205,8 +203,8 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
     </button>
   }
 
-  return <div className="windshield" ref={root} tabIndex={-1} role="group" aria-label="Car controls"
-    data-phase={phase} data-heading={sign.heading} data-road={sign.road}
+  return <div className="windshield" ref={root} tabIndex={-1} role="group" aria-label={bike ? `${vehicle.model} controls` : 'Car controls'}
+    data-phase={phase} data-connector={sign.link} data-heading={sign.heading} data-road={sign.road} data-bike={bike}
     onBlur={e=>{ if (!e.currentTarget.contains(e.relatedTarget)) release() }}>
     <DriveSprites source={library}/>
     <DriveHills road={sign.road} phase={phase}/>
@@ -214,24 +212,18 @@ export function Windshield({ parking, facing, phase, vehicle, onExit, onTownChan
     <Dashboard vehicle={vehicle} wheel={wheel} needle={needle} honk={honk}/>
     <div className="drive-signs">
       <div className="drive-name" style={{background: ROADS[sign.road].color}} role="status">
-        {ROADS[sign.road].name}
-        {!sign.stop && sign.next && <span><i aria-hidden="true">↑</i> {sign.next}</span>}
+        {sign.link ? 'Capy ↔ Willow' : ROADS[sign.road].name}
+        {!sign.link && !sign.stop && (sign.branch
+          ? <span className="drive-direction"><i aria-hidden="true">{sign.heading===1 ? '↱' : '↰'}</i> {ROADS[sign.branch.to].name}</span>
+          : sign.next && <span><i aria-hidden="true">↑</i> {sign.next}</span>)}
       </div>
-      {sign.turn && <button type="button" className="drive-link drive-branch" data-left={sign.turn.side*sign.heading<0}
-        aria-pressed={!!sign.pending} aria-label={(sign.pending ? 'Cancel turn onto ' : 'Turn onto ')+ROADS[sign.turn.to].name}
-        aria-keyshortcuts="T" onClick={()=>turn(true)}>
-        <span style={{ display: 'flex', transform: sign.turn.side * sign.heading < 0 ? 'scaleX(-1)' : undefined }}>
-          <DriveIcon kind="turn"/>
-        </span>{ROADS[sign.turn.to].name}{sign.pending && <b>× Cancel</b>}
-      </button>}
       {sign.stop && <button type="button" className="drive-link drive-park" onClick={leave}>
         <b aria-hidden="true">P</b> {sign.stop.label}
       </button>}
     </div>
     <div className="drive-bank drive-steering">{pedal('left')}{pedal('right')}</div>
     <div className="drive-bank drive-pedals">{pedal('brake')}{pedal('gas')}</div>
-    <button type="button" className="drive-key drive-around" aria-label="Turn around" aria-keyshortcuts="U" onClick={()=>turn(false)}><DriveIcon kind="around"/></button>
-    <button type="button" className="drive-key drive-exit" aria-label="Get out of the car" aria-keyshortcuts="E" onClick={leave}><DriveIcon kind="exit"/></button>
+    <button type="button" className="drive-key drive-exit" aria-label={bike ? `Get off the ${vehicle.model}` : 'Get out of the car'} aria-keyshortcuts="E" onClick={leave}><DriveIcon kind="exit"/></button>
     <div className="drive-pop" role="status">{beep && 'Beep beep!'}</div>
     <div className="drive-stars" aria-hidden="true"><i>✦</i>★<i>✦</i></div>
   </div>

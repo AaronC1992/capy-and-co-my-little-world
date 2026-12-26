@@ -254,6 +254,7 @@ const WALK_BENDS: Record<Place, readonly [number, number]> = {
 }
 
 const SQUARE = [-4, 39] as const
+const PHONE_SQUARE = [0, 47] as const
 const FORK = [30, 36] as const
 const WILLOW_GREEN = [2, 37] as const
 type Junction = 'square' | 'fork' | number
@@ -261,6 +262,7 @@ type Junction = 'square' | 'fork' | number
 interface GlobeDistrictArt {
   destination: { id: string }
   bearing: number
+  portrait?: boolean
   stops?: readonly { id: Place; longitude: number; latitude: number; junction: Junction }[]
 }
 
@@ -493,8 +495,9 @@ function GlobeDetails({ turn, districts }: { turn: number; districts: readonly G
     context.setTransform(layer.width / width, 0, 0, layer.height / height, 0, 0)
     context.clearRect(0, 0, width, height)
     const aspect = (layer.width / width) / (layer.height / height)
-    const townFeatures = districts.flatMap(({ destination, bearing }) => (TOWN_SCENERY[destination.id] ?? []).map(
-      ([kind, longitude, latitude, scale]): ScenerySpot => [kind, bearing + longitude, latitude, scale],
+    const townFeatures = districts.flatMap(({ destination, bearing, portrait }) => (TOWN_SCENERY[destination.id] ?? []).map(
+      ([kind, longitude, latitude, scale]): ScenerySpot => portrait && kind === 'spring' && destination.id===CAPY_STREET.id
+        ? [kind, bearing+PHONE_SQUARE[0], PHONE_SQUARE[1], 1.65] : [kind, bearing + longitude, latitude, scale],
     ))
     const features = [...RIDGELINE, ...RIVER_DETAILS, ...townFeatures].map(([kind, longitude, latitude, scale]) => ({
       kind, scale, ...projectGlobe(longitude, latitude, turn),
@@ -584,11 +587,11 @@ export function GlobeGround({ turn, districts }: { turn: number; districts: read
   })
   const bridgeApproaches = bridges.map(bridge => bridge.approach).join('')
   // Project the shared junctions once per town so the paths stay connected during a swipe.
-  const walks = districts.flatMap(({ destination, bearing, stops }) => {
+  const walks = districts.flatMap(({ destination, bearing, stops, portrait }) => {
     if (!stops) return []
     const willow = destination.id === WILLOW_LANE.id
     const local = ([offset, lat]: readonly [number, number]) => projectGlobe(bearing + offset, lat, turn)
-    const square = local(willow ? WILLOW_GREEN : SQUARE)
+    const square = local(willow ? WILLOW_GREEN : portrait ? PHONE_SQUARE : SQUARE)
     const fork = local(FORK)
     const road = (offset: number) => projectGlobe(bearing + offset, trailLatitude(bearing + offset), turn)
     function walk(key: string, start: typeof square, end: typeof square, nearDoor: number, nearRoad: number, place?: Place) {

@@ -404,9 +404,10 @@
   .globe-explore { font-size: clamp(.71rem, 3.3vw, 1rem); }
   .globe-explore .street-car { width: 53px; margin-block: 4px; }
 }
-@media (max-width: 520px) and (orientation: portrait) {
+@media (orientation: portrait) {
   .capy-globe { --globe-building-min: 70px; --globe-building-max: 100cqw; }
-  .globe-drag-surface { top: auto; height: min(100%, 185vw); }
+  .globe-drag-surface { top: auto; height: min(100%, 157vw); }
+  .globe-building[data-building="flower-shop"] { --globe-building-max: 27cqw; }
   .globe-title { font-size: clamp(1.5rem, 6vw, 2.15rem); }
   .globe-building-label { font-size: .72rem; }
 }

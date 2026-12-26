@@ -5,7 +5,7 @@ import type { RoadId } from '../game/street'
 import type { Vehicle } from '../game/traffic'
 import type { DayPhase } from '../game/weather'
 import { VillageArt, VillagePaint } from './VillageArt'
-import { Neighbor } from './StreetTraffic'
+import { Neighbor, NeighborVehicle } from './StreetTraffic'
 import { ShadeTree } from './BackyardRoom'
 
 const trim = '#49332f'
@@ -57,6 +57,7 @@ function NeighborCar({ kind, front }: { kind: Vehicle; front: boolean }) {
 export const DriveSprites = memo(function DriveSprites({ source }: { source: Ref<HTMLDivElement> }) {
   return <div hidden ref={source}>
     <VillagePaint />
+    {(Object.keys(paint) as Vehicle[]).map(kind => <NeighborVehicle key={kind} kind={kind} sprite={paint[kind][0]}/>)}
     {STREET_STOPS.map(stop => <VillageArt place={stop.id} key={stop.id}/>)}
     {(Object.keys(paint) as Vehicle[]).map(kind => <NeighborCar key={kind} kind={kind} front/>)}
     {(Object.keys(paint) as Vehicle[]).map(kind => <NeighborCar key={kind} kind={kind} front={false}/>)}
@@ -96,7 +97,7 @@ export const DriveSprites = memo(function DriveSprites({ source }: { source: Ref
         <path d="M28 48Q220-21 412 48L406 76Q220 14 34 76Z"/>
         <path d="M45 55Q220-4 395 55" stroke="#fff4cf" strokeWidth="6" fill="none"/>
         <circle cx="220" cy="40" r="35" fill="#ffdb73"/>
-        <path d="M200 51V40q0-14 20-14h5V16l20 18-20 17V41h-7q-4 0-4 7v8h-14Z" fill="#fff7dc" strokeWidth="3"/>
+        <path d="M212 62V40H198L220 16L242 40H228V62Z" fill="#fff7dc" strokeWidth="3"/>
       </svg>)}
   </div>
 })
@@ -134,9 +135,12 @@ export function loadDriveSprites(source: HTMLDivElement, images: Map<string, HTM
 export const DriveHills = memo(function DriveHills({ road, phase }: { road: RoadId; phase: DayPhase }) {
   const night = phase === 'night'
   const hills = { capy: '#7ab38d', market: '#c0ab6f', willow: '#5eaf9e', melody: '#b597c2' }
-  return <svg className="drive-hills" viewBox="0 0 1400 320" preserveAspectRatio="none" aria-hidden="true">
-    <circle cx="1100" cy="82" r="40" fill={night ? '#fff6d5' : '#ffe078'} stroke="#ffedaf" strokeWidth="8"/>
-    {night && <circle cx="1116" cy="70" r="34" fill="#484a80"/>}
+  return <>
+    <svg className="drive-sun" viewBox="0 0 90 90" aria-hidden="true">
+      <circle cx="45" cy="45" r="40" fill={night ? '#fff6d5' : '#ffe078'} stroke="#ffedaf" strokeWidth="8"/>
+      {night && <circle cx="61" cy="33" r="34" fill="#484a80"/>}
+    </svg>
+    <svg className="drive-hills" viewBox="0 0 1400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     {[8,337,778,1164].map((x,i)=><path key={x} transform={'translate('+x+' '+[122,55,135,107][i]+')'}
       d="M0 58Q1 26 38 30Q80-27 122 28Q182 16 184 58Z" fill="#fffbeb" opacity={night ? .22 : .8}/>)}
     <path d="M0 213Q148 39 362 225Q505 130 708 249Q883 110 1048 227Q1274 68 1400 190V320H0Z" fill="#74adb9"/>
@@ -148,4 +152,5 @@ export const DriveHills = memo(function DriveHills({ road, phase }: { road: Road
       </g>}
     </g>)}
   </svg>
+  </>
 })

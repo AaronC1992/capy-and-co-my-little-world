@@ -18,7 +18,8 @@
 .windshield[data-phase=dusk] { background: linear-gradient(#ec94a0,#ffe5a8 39%); }
 .windshield[data-phase=night] { background: linear-gradient(#27345f,#856fa6 38%); }
 .drive-road,.drive-frame,.drive-hills { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.drive-hills { height: 37%; }
+.drive-hills { height: 43%; width: 114%; left: -7%; }
+.drive-sun { position:absolute; top:7%; right:19%; width:min(12cqh,10cqw); pointer-events:none; }
 .windshield[data-phase=night]::before {
   content: ""; position: absolute; inset: 0; z-index: 1;
   background: radial-gradient(ellipse 40% 28% at 50% 67%,#fff8bf22, #2c2a6359 83%,#1a255978);
@@ -49,6 +50,20 @@
   border-radius:50%; background:none; z-index:3;
 }
 .windshield .drive-horn:active { scale:.97; }
+.windshield[data-bike=true] {
+  --bars: min(78cqw, 102cqh);
+  --lift: max(0px, calc(var(--hud-bottom) - 1.5cqh));
+}
+.bike-cockpit {
+  position:absolute; z-index:2; pointer-events:none;
+  left:50%; translate:-50% 0; bottom:var(--lift);
+  width:var(--bars); overflow:visible;
+}
+.windshield[data-bike=true] .drive-horn {
+  width:clamp(46px, calc(var(--bars) * .115), 108px);
+  bottom:calc(var(--lift) + var(--bars) * .068);
+  translate:-50% 50%;
+}
 .drive-bank {
   z-index:3; position:absolute; display:flex; gap:var(--space);
   bottom:max(var(--hud-bottom),2.4cqh);
@@ -73,14 +88,13 @@
   translate:0 3px;
   box-shadow:inset 0 5px #73321947,0 1px #49332f;
 }
-.windshield :is(.drive-around,.drive-exit) {
+.windshield .drive-exit {
   position:absolute;
   z-index:3;
   bottom: max(var(--hud-bottom),3.6cqh);
   width:max(46px,var(--key)*.78); height:max(46px,var(--key)*.78);
   border-radius:50%; padding:calc(var(--key)*.075);
 }
-.drive-around { right:calc(50% + var(--wheel)*.54); }
 .drive-exit { left:calc(50% + var(--wheel)*.54); }
 .drive-signs {
   position:absolute; top:var(--hud-top); left:50%; translate:-50% 0;
@@ -100,18 +114,6 @@
 .drive-name i { font-style:normal; }
 .windshield .drive-link { font:inherit; }
 .windshield .drive-link svg,.drive-park b { width:34px; height:34px; }
-.windshield .drive-branch {
-  position: fixed;
-  top: calc(var(--hud-top) + 65px);
-  right: var(--hud-right);
-  min-height: 62px;
-  background: #ffe69b;
-  border: 3px solid #49332f;
-  font-size: clamp(15px, 2cqw, 22px);
-}
-.windshield .drive-branch[data-left=true] { right: auto; left: var(--hud-left); }
-.windshield .drive-branch[aria-pressed=true] { background: #197466; color: white; }
-.windshield .drive-branch svg { width: 44px; height: 44px; }
 .drive-park b { border-radius:10px; display:grid; place-items:center; background:#3272b0; color:white; font-size:1.3rem; }
 .drive-pop,.drive-stars {
   position:absolute; z-index:3; left:50%; bottom:40%; translate:-50% 0;
@@ -143,9 +145,28 @@
 @media (max-width:495px), (orientation:portrait) {
   .drive-signs { flex-direction:column; }
   .drive-name span { display:none; }
-  .windshield :is(.drive-around,.drive-exit) { bottom:calc(var(--hud-bottom) + var(--key) + 14px); }
-  .drive-around { left: var(--hud-left); }
+  .windshield .drive-exit { bottom:calc(var(--hud-bottom) + var(--key) + 14px); }
   .drive-exit { right: var(--hud-right); left:auto; }
   .windshield { --wheel:min(35cqw,32cqh); }
   .drive-horn { bottom:0; }
+}
+@media (orientation: portrait) {
+  /* Leave room above the raised exit button for the grip at full lock. */
+  .windshield[data-bike=true] {
+    --bars: 100cqw;
+    --lift: max(7cqh, calc(var(--hud-bottom) + var(--key) + max(46px, var(--key)*.78) + 19px - 11cqw));
+  }
+  .windshield[data-bike=true] .drive-horn { bottom:calc(var(--lift) + 5.4cqw); }
+  .drive-hills { height: 52%; width: 130%; left: -15%; }
+  .drive-sun { top:18%; right:14%; width:15cqw; }
+  .drive-frame { width: max(100%, 113cqh); left: 50%; translate: -50% 0; }
+  .windshield { --wheel: min(31cqw,27cqh); --key: clamp(48px,14cqw,74px); }
+  .drive-gauge { bottom: 15cqh; width: 28cqw; }
+  .windshield .drive-signs { top: var(--hud-top); max-width: calc(100% - 130px); }
+  .windshield .drive-name, .windshield .drive-link { min-height: 44px; }
+  .drive-name:has(.drive-direction) { flex-direction: column; gap: 3px; padding: 5px 9px; }
+  .drive-name .drive-direction { display:block; }
+  .drive-name .drive-direction i { font-size: 1.3em; }
+  .drive-steering { left: var(--hud-left); }
+  .drive-pedals { right: var(--hud-right); }
 }

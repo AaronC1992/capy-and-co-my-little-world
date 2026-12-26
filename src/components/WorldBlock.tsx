@@ -6,14 +6,14 @@ import { CHARACTERS, isPet } from '../game/model'
 import type { Look, Spot } from '../game/model'
 import { JUNCTIONS, roadAt, ROADS, STREET_STOPS, STREET_WIDTH, streetStopAt } from '../game/street'
 import type { Junction } from '../game/street'
-import type { Heading } from '../game/drive'
+import type { Heading, Ride } from '../game/drive'
 import { Windshield } from './Windshield'
 import { TravelHands } from './TravelHands'
 import { Capybara } from './Capybara'
 import { Icon } from './Icon'
 import { WorldStreetArt } from './NeighborhoodArt'
 import { PlayerCar } from './PlayerCar'
-import type { PlayerVehicle } from '../game/garage'
+import { isBike, type PlayerVehicle } from '../game/garage'
 import { PassingTraffic } from './StreetTraffic'
 import { useTouchTap } from './useTouchTap'
 
@@ -34,6 +34,7 @@ export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading
   onHorn: () => void
 }) {
   const [seated, setSeated] = useState(false)
+  const ride = useRef<Ride | null>(null)
   const [pickup, setPickup] = useState<{ offset: Spot; overCar: boolean } | null>(null)
   const [parked, setParked] = useState(parking)
   const [facing, setFacing] = useState(heading)
@@ -44,6 +45,8 @@ export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading
   const drag = useRef<Pickup | null>(null)
   const hands = useContext(TravelHands)?.home
   const name = CHARACTERS.find(friend => friend.id === look.character)!.name
+  const bike = isBike(vehicle.model)
+  const boarding = bike ? `${name} onto the ${vehicle.model}` : `${name} into the car`
   const { start, end, name: streetName, color } = ROADS[road]
 
   useLayoutEffect(() => {
@@ -106,7 +109,7 @@ export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading
   return <section className="world-block world-street" aria-labelledby="world-title"
     data-road={road} data-seated={seated} style={{ '--street-color': color } as CSSProperties}>
     <h1 className="sr-only" id="world-title" ref={headingRef} tabIndex={-1}>Explore Street</h1>
-    {seated && <Windshield vehicle={vehicle} parking={parked} facing={facing} phase={phase}
+    {seated && <Windshield ride={ride} vehicle={vehicle} parking={parked} facing={facing} phase={phase}
       onExit={park} onTownChange={onTownChange} onHorn={onHorn}/>}
     <div className="world-scene" hidden={seated} inert={seated}>
       <div className="street-panorama" ref={panorama} style={panoramaStyle}>
@@ -119,7 +122,7 @@ export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading
         {STREET_STOPS.filter(stop => roadAt(stop.position) === road).map(stop => <StreetDoor key={stop.id} stop={stop}
           ready={!seated && nearby?.id === stop.id}
           onEnter={() => onEnter(stop.id, parked, facing)} />)}
-        {!seated && <button className="street-passenger" data-resident={look.character} type="button" aria-label={`Bring ${name} into the car`}
+        {!seated && <button className="street-passenger" data-resident={look.character} type="button" aria-label={`Bring ${boarding}`}
           data-carried={pickup !== null}
           style={{ left: streetPercent(curbPosition(parked)), transform: pickup ? `translate(${pickup.offset.x}px, ${pickup.offset.y}px)` : undefined }}
           onPointerDown={grab} onPointerMove={carry} onPointerUp={drop}
@@ -129,14 +132,14 @@ export function WorldStreet({ headingRef, look, vehicle, phase, parking, heading
         </button>}
         <button ref={car} type="button" className="street-vehicle"
           data-seated={false} data-moving={false} data-loading={pickup?.overCar ?? false}
-          aria-label="Get in the parked car" {...tapCar}>
+          aria-label={bike ? `Ride the parked ${vehicle.model}` : 'Get in the parked car'} {...tapCar}>
           <PlayerCar vehicle={vehicle} facing={facing} />
         </button>
       </div>
     </div>
     {!seated && <div className="street-controls">
       <div className="street-caption scene-caption" role="status"><strong>{streetName}</strong>
-        <span>{nearby ? `Tap ${nearby.label} to visit.` : `Drag ${name} into the car.`}</span>
+        <span>{nearby ? `Tap ${nearby.label} to visit.` : `Drag ${boarding}.`}</span>
       </div>
     </div>}
   </section>

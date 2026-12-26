@@ -89,7 +89,7 @@
 .garage-models {
   inset: max(11%, calc(var(--hud-top) + 56px)) var(--hud-right) var(--hud-bottom) 67%;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
   gap: 1cqh;
   padding: 1.35cqh;
   background: #20786e;
@@ -125,14 +125,14 @@
   .garage-models button:hover, .garage-paints button:hover { background-color: #ffe09a; }
 }
 @container (height < 530px) {
-  .garage-models { gap: 4px; padding: 5px; }
+  .garage-models { gap: 4px; padding: 5px; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(4,minmax(0,1fr)); }
   .garage-models span { display: none; }
   .garage-friend { bottom: 21%; }
   .garage-paints { bottom: 8px; }
 }
 @container (aspect-ratio < 1) {
   .garage-bay { inset: 0 0 32%; }
-  .garage-models { inset: 69% var(--hud-right) var(--hud-bottom) var(--hud-left); grid-template-columns: repeat(5,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); }
+  .garage-models { inset: 69% var(--hud-right) var(--hud-bottom) var(--hud-left); grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: repeat(3,minmax(0,1fr)); gap: 5px; padding: 6px; }
   .garage-models span { display: none; }
   .garage-paints svg { width: min(100%, 6cqh); }
   .garage-friend { bottom: 20%; }
