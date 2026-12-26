@@ -1,5 +1,6 @@
 import { isBike, PAINTS } from '../game/garage'
 import type { CarModel, PlayerVehicle, Wheels } from '../game/garage'
+import { VehicleDecal } from './VehicleDecal'
 
 const ink = '#49332f'
 const glass = '#b6e8ec'
@@ -127,7 +128,7 @@ function CarBody({ model, color, wheels }: { model: CarModel; color: string; whe
   </>
 }
 
-function Motorcycle({ color }: { color: string }) {
+function Motorcycle({ color, badge }: { color: string; badge: boolean }) {
   return <>
     {/* Rear mudguard, saddle and sprung swingarm */}
     <path d="M17 69Q23 44 53 44L92 56L83 81Q68 47 30 65Z" fill={color}/>
@@ -163,12 +164,14 @@ function Motorcycle({ color }: { color: string }) {
     <rect x="111" y="23" width="15" height="9" rx="4" fill="#a9c2c9"/>
     <path d="M86 48Q92 32 111 28Q130 24 141 41Q148 59 120 60L99 57Q83 55 86 48Z" fill={color} strokeWidth="3.5"/>
     <path d="M98 40Q109 31 122 33" stroke="white" opacity=".73" strokeWidth="4"/>
-    <path d="M103 46H124L120 54H111Z" fill={trim} stroke="none"/>
-    <circle cx="124" cy="48" r="6" fill="#ffcb42" strokeWidth="2"/>
+    {badge && <>
+      <path d="M103 46H124L120 54H111Z" fill={trim} stroke="none"/>
+      <circle cx="124" cy="48" r="6" fill="#ffcb42" strokeWidth="2"/>
+    </>}
   </>
 }
 
-function Moped({ color }: { color: string }) {
+function Moped({ color, badge }: { color: string; badge: boolean }) {
   return <>
     {/* Low floorboard with an open step-through and curved leg shield */}
     <path d="M140 68Q155 60 168 75L170 93H161Z" fill="#adbdc3"/>
@@ -194,15 +197,24 @@ function Moped({ color }: { color: string }) {
     <path d="M36 41H88" stroke="#ffdcaa" strokeWidth="2" strokeDasharray="4 4"/>
     <path d="M23 79Q26 56 55 54Q93 49 97 78Q100 88 87 88H31Q21 87 23 79Z" fill={color} strokeWidth="3.4"/>
     <path d="M32 69Q42 57 58 60M35 78H53" stroke="white" strokeWidth="4" opacity=".7"/>
-    <g transform="translate(75 71)" strokeWidth="1.6" fill="#fff8e2">
+    {badge && <g transform="translate(75 71)" strokeWidth="1.6" fill="#fff8e2">
       {[0,72,144,216,288].map(a=><ellipse key={a} transform={`rotate(${a})`} cy="-6" rx="4.5" ry="5.5"/>)}
       <circle r="4.6" fill="#ffb637"/>
-    </g>
+    </g>}
   </>
 }
 
+// Patch centre and diameter on each door, side panel or tank.
+const patches = {
+  hatchback: [121, 80, 26], convertible: [119, 68, 20], pickup: [117, 67, 22],
+  camper: [73, 81, 23], van: [152, 78, 25], bubble: [134, 73, 22],
+  offroader: [112, 65, 22], coupe: [93, 76, 24], wagon: [117, 75, 24],
+  delivery: [158, 79, 23], motorcycle: [118, 45, 23], moped: [75, 71, 25],
+} as const satisfies Record<PlayerVehicle['model'], readonly [number, number, number]>
+
 export function PlayerCar({ vehicle, facing = 1 }: { vehicle: PlayerVehicle; facing?: -1 | 1 }) {
-  const { model, paint, wheels } = vehicle
+  const { model, paint, wheels, decal } = vehicle
+  const [x, y, size] = patches[model]
   const color = PAINTS[paint]
   const motorcycle = model === 'motorcycle'
   return <svg viewBox="0 0 220 113" className="street-car" aria-hidden="true" data-model={model} data-paint={paint}
@@ -213,8 +225,9 @@ export function PlayerCar({ vehicle, facing = 1 }: { vehicle: PlayerVehicle; fac
         {(motorcycle ? [48,172] : [51,165]).map(x => <g key={x} transform={motorcycle ? `translate(${x} 87) scale(1.333)` : `translate(${x} 93)`}>
           <Wheel style={wheels} color={color}/>
         </g>)}
-        {motorcycle ? <Motorcycle color={color}/> : <Moped color={color}/>}
+        {motorcycle ? <Motorcycle color={color} badge={decal === 'none'}/> : <Moped color={color} badge={decal === 'none'}/>}
       </> : <CarBody model={model} color={color} wheels={wheels}/>}
+      <VehicleDecal decal={decal} x={x} y={y} size={size}/>
     </g>
   </svg>
 }

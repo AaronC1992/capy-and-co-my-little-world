@@ -1,11 +1,13 @@
 import type { ReactNode, Ref } from 'react'
-import { PAINTS, type BikeModel, type Paint } from '../game/garage'
+import { PAINTS, type BikeModel, type Decal, type Paint } from '../game/garage'
+import { VehicleDecal } from './VehicleDecal'
 
 // Both halves turn around the steering stem. The tank, horn and touch
 // controls stay put, even when the rider is steering at full lock.
-export function BikeCockpit({ model, paint, bars, dial }: {
+export function BikeCockpit({ model, paint, decal, bars, dial }: {
   model: BikeModel
   paint: Paint
+  decal: Decal
   bars: Ref<SVGGElement>
   dial: ReactNode
 }) {
@@ -29,6 +31,7 @@ export function BikeCockpit({ model, paint, bars, dial }: {
       <path d="M238 409Q241 277 311 233M562 409Q559 277 489 233" stroke="#fff7d9" strokeWidth="18" opacity=".65"/>
       <path d="M313 650V455L346 201H454L487 455V650" fill="#fff1cd" strokeWidth="4"/>
       <path d="M340 650V455L359 320H441L460 455V650" fill={color} stroke="none"/>
+      <VehicleDecal decal={decal} x={305} y={267} size={53}/>
     </>}
     <g ref={bars} style={{ transformOrigin: '400px 140px' }}>
       {[false,true].map(flip => <g key={String(flip)} transform={flip?'translate(800 0) scale(-1 1)':undefined}>
@@ -44,10 +47,10 @@ export function BikeCockpit({ model, paint, bars, dial }: {
         {scooter ? <>
           <path d="M156 125Q245 130 319 91Q364 66 404 78V197Q341 211 299 180Q255 151 156 161Z" fill={color}/>
           <path d="M196 137Q257 134 309 108" stroke="#fff7d9" strokeWidth="9"/>
-          <g transform="translate(272 145)" fill="#fff3ce" strokeWidth="2.5">
+          {decal === 'none' ? <g transform="translate(272 145)" fill="#fff3ce" strokeWidth="2.5">
             {[0,72,144,216,288].map(a=><ellipse key={a} transform={`rotate(${a})`} cy="-11" rx="7.5" ry="10"/>)}
             <circle r="8" fill="#ffbd37"/>
-          </g>
+          </g> : <VehicleDecal decal={decal} x={277} y={145} size={44}/>}
         </> : <>
           <path d="M147 143H240Q261 143 297 176H408" strokeWidth="35"/>
           <path d="M147 143H240Q261 143 297 176H408" stroke="#879fae" strokeWidth="24"/>

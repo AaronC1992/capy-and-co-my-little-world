@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import type { Ref } from 'react'
-import { isBike, MODELS, PAINTS, resetCar, vehicleFor, WHEELS } from '../game/garage'
+import { DECALS, isBike, MODELS, PAINTS, resetCar, vehicleFor, WHEELS } from '../game/garage'
+import { VehicleDecal } from './VehicleDecal'
 import type { GarageState, Paint } from '../game/garage'
 import { isPet } from '../game/model'
 import type { Look } from '../game/model'
@@ -60,16 +61,29 @@ export function Garage({ headingRef, garage, look, onChange }: {
     <h1 tabIndex={-1} ref={headingRef} id="world-title">Garage</h1>
     <div className="garage-bay">
       <Workshop />
-      <div className="garage-wheels" role="group" aria-label="Wheels and reset">
-        {WHEELS.map(style=><button key={style} type="button" aria-label={`${style} wheels`} aria-pressed={vehicle.wheels === style}
-          onClick={()=>onChange({ ...garage, wheels: { ...garage.wheels, [vehicle.model]: style } })}>
-          <svg viewBox="-21 -21 42 42" aria-hidden="true"><Wheel style={style} color={PAINTS[vehicle.paint]}/></svg>
-        </button>)}
-        <button type="button" aria-label={resetLabel} title={resetLabel} onClick={()=>onChange(resetCar(garage))}>
-          <svg viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#49332f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8 16A14 14 0 1 1 9 29M7 6V17H18"/>
-          </svg>
-        </button>
+      <div className="garage-accessories">
+        <div className="garage-wheels" role="group" aria-label="Wheels and reset">
+          {WHEELS.map(style=><button key={style} type="button" aria-label={`${style} wheels`} aria-pressed={vehicle.wheels === style}
+            onClick={()=>onChange({ ...garage, wheels: { ...garage.wheels, [vehicle.model]: style } })}>
+            <svg viewBox="-21 -21 42 42" aria-hidden="true"><Wheel style={style} color={PAINTS[vehicle.paint]}/></svg>
+          </button>)}
+          <button type="button" aria-label={resetLabel} title={resetLabel} onClick={()=>onChange(resetCar(garage))}>
+            <svg viewBox="0 0 42 42" aria-hidden="true" fill="none" stroke="#49332f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 16A14 14 0 1 1 9 29M7 6V17H18"/>
+            </svg>
+          </button>
+        </div>
+        <div className="garage-decals" role="group" aria-label="Decals">
+          {DECALS.map(decal=><button key={decal} type="button"
+            aria-label={decal === 'none' ? 'No decal' : `${decal} decal`} aria-pressed={vehicle.decal === decal}
+            onClick={()=>onChange({ ...garage, decals: { ...garage.decals, [vehicle.model]: decal } })}>
+            <svg viewBox="-24 -24 48 48" aria-hidden="true">
+              {decal === 'none' ? <g stroke="#a54942" strokeWidth="4" fill="none">
+                <circle r="16"/><path d="M-11-11L11 11"/>
+              </g> : <VehicleDecal decal={decal}/>}
+            </svg>
+          </button>)}
+        </div>
       </div>
       <div className="garage-preview"><PlayerCar vehicle={vehicle}/></div>
       <div className="garage-friend">

@@ -1,3 +1,10 @@
+/* Keep Reset beside Map, clear of the rolling ball at every pan position. */
+.world-game[data-view="toy-shop"] .world-reset-room {
+  position: fixed;
+  top: calc(var(--hud-top) + 3px);
+  left: calc(var(--hud-left) + var(--map-size) + 8px);
+}
+
 .toy-shop-viewport {
   position: absolute;
   inset: 0;

@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { isBike, PAINTS, type CarModel, type PlayerVehicle } from '../game/garage'
 import { BikeCockpit } from './BikeCockpit'
+import { VehicleDecal } from './VehicleDecal'
 
 export function DriveIcon({ kind }: { kind: 'left'|'right'|'gas'|'brake'|'exit' }) {
   return <svg viewBox="0 0 56 56" fill="#fff5d9" stroke="#49332f" strokeLinejoin="round" strokeLinecap="round" strokeWidth="3" aria-hidden="true">
@@ -67,7 +68,7 @@ export function Dashboard({ vehicle, wheel, needle, honk }: {
     </button>
   )
   if (bike) return <>
-    <BikeCockpit model={model} paint={paint} bars={wheel} dial={dial}/>
+    <BikeCockpit model={model} paint={paint} decal={vehicle.decal} bars={wheel} dial={dial}/>
     {horn}
   </>
   const [profile, stripe] = hoods[model]
@@ -87,6 +88,7 @@ export function Dashboard({ vehicle, wheel, needle, honk }: {
         {model === 'offroader' && [181,1019].map(x=><rect key={x} x={x-29} y="500" width="58" height="20" rx="6" fill="#38464e" stroke="#49332f" strokeWidth="4"/>)}
         {model === 'pickup' && <path d="M442 527H758" stroke={color} strokeWidth="4" strokeDasharray="6 9"/>}
         {model === 'delivery' && <path d="M440 551H769" stroke={color} strokeWidth="4" strokeDasharray="30 9"/>}
+        <VehicleDecal decal={vehicle.decal} x={model === 'pickup' ? 395 : 469} y={model === 'convertible' ? 569 : 560} size={model === 'convertible' ? 33 : 42}/>
       </g>
       {[0,1].map(i => <g key={i} transform={i?'translate(1200 0) scale(-1 1)':undefined}>
         <path d="M-30-25H174Q19 0 15 81Q10 414 118 566L-10 596Z" fill={color} stroke="#49332f" strokeWidth="9"/>

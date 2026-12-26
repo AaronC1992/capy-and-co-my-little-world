@@ -34,23 +34,31 @@ export function isBike(model: PlayerModel): model is BikeModel {
 
 export const WHEELS = ['classic', 'daisy', 'rally', 'whitewall'] as const
 export type Wheels = typeof WHEELS[number]
+export const DECALS = ['none', 'flower', 'star', 'stripes', 'paw'] as const
+export type Decal = typeof DECALS[number]
 export type GarageState = {
   selected: PlayerModel
   paints: Partial<Record<PlayerModel, Paint>>
   wheels?: Partial<Record<PlayerModel, Wheels>>
+  decals?: Partial<Record<PlayerModel, Decal>>
 }
-export type PlayerVehicle = { model: PlayerModel; paint: Paint; wheels: Wheels }
+export type PlayerVehicle = { model: PlayerModel; paint: Paint; wheels: Wheels; decal: Decal }
 
 export function resetCar(state: GarageState): GarageState {
   const paints = { ...state.paints }
   const wheels = { ...state.wheels }
+  const decals = { ...state.decals }
   delete paints[state.selected]
   delete wheels[state.selected]
-  return { ...state, paints, wheels }
+  delete decals[state.selected]
+  return { ...state, paints, wheels, decals }
 }
 
 export function vehicleFor(state: GarageState, model = state.selected): PlayerVehicle {
-  return { model, paint: state.paints[model] ?? MODELS.find(m => m.id === model)!.paint, wheels: state.wheels?.[model] ?? 'classic' }
+  return {
+    model, paint: state.paints[model] ?? MODELS.find(m => m.id === model)!.paint,
+    wheels: state.wheels?.[model] ?? 'classic', decal: state.decals?.[model] ?? 'none',
+  }
 }
 
 export function loadGarage(storage: StoragePort): GarageState {
@@ -63,6 +71,8 @@ export function loadGarage(storage: StoragePort): GarageState {
       if (isPaint(paint)) garage.paints[id] = paint
       const wheels = WHEELS.find(style => style === saved?.wheels?.[id])
       if (wheels) (garage.wheels ??= {})[id] = wheels
+      const decal = DECALS.find(option => option === saved?.decals?.[id])
+      if (decal && decal !== 'none') (garage.decals ??= {})[id] = decal
     }
   } catch { /* Storage may be blocked, or contain incomplete JSON. */ }
   return garage
